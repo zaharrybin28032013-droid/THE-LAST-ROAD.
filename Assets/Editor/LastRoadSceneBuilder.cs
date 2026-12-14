@@ -72,6 +72,8 @@ public static class LastRoadSceneBuilder
 
         CreateCube("Distant Ruined Structure", new Vector3(25, 2, 125), new Vector3(12, 4, 9), new Color(0.30f, 0.27f, 0.22f));
 
+        if (!AssetDatabase.IsValidFolder("Assets/Scenes"))
+            AssetDatabase.CreateFolder("Assets", "Scenes");
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/Desert_Prototype.unity");
         Selection.activeGameObject = player;
         Debug.Log("THE LAST ROAD: Desert_Prototype scene created.");
