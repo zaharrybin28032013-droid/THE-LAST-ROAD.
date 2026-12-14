@@ -139,7 +139,8 @@ func _build_gas_station(origin: Vector3) -> void:
     # Door frame and open door leaf (door stands ajar, leaving the opening clear).
     for x in [-1.35, 1.35]:
         _box(site, Vector3(0.16, 3.2, 0.22), Vector3(x, 1.8, -2.45), metal_mat)
-    _box(site, Vector3(2.1, 3.0, 0.12), Vector3(1.25, 1.65, -2.35), wood_mat)
+    var shop_door := _box(site, Vector3(2.1, 3.0, 0.12), Vector3(-1.3, 1.65, -2.8), wood_mat)
+    shop_door.rotation.y = PI * 0.5
     # Interior floor, back counter, shelves and ceiling lights.
     _box(site, Vector3(18.8, 0.18, 13.8), Vector3(0, 0.12, -10), concrete_mat, true)
     _box(site, Vector3(7.5, 1.1, 1.0), Vector3(-4.8, 1.0, -15.0), wood_mat, true)
@@ -189,7 +190,8 @@ func _build_house(origin: Vector3) -> void:
     # Roof slabs, weathered trim and open entrance.
     _box(house, Vector3(8.2, 0.35, 14), Vector3(-3.7, 6.0, -5), rust_mat)
     _box(house, Vector3(8.2, 0.35, 14), Vector3(3.7, 6.0, -5), rust_mat)
-    _box(house, Vector3(2.1, 3.5, 0.18), Vector3(1.72, 2.0, 0.72), wood_mat)
+    var house_door := _box(house, Vector3(2.1, 3.5, 0.18), Vector3(-1.9, 1.9, 1.0), wood_mat)
+    house_door.rotation.y = PI * 0.5
     _box(house, Vector3(3.2, 0.18, 0.2), Vector3(0, 5.95, 1.2), metal_mat)
     # Interior floor, partition and furniture silhouettes.
     _box(house, Vector3(14.2, 0.16, 11.2), Vector3(0, 0.32, -5), concrete_mat, true)
