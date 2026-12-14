@@ -7,6 +7,9 @@ var concrete_mat: StandardMaterial3D
 var rust_mat: StandardMaterial3D
 var wall_mat: StandardMaterial3D
 var grass_mat: StandardMaterial3D
+var glass_mat: StandardMaterial3D
+var metal_mat: StandardMaterial3D
+var sign_mat: StandardMaterial3D
 
 func _ready() -> void:
     _make_materials()
@@ -33,6 +36,9 @@ func _make_materials() -> void:
     rust_mat = _mat(Color(0.25, 0.14, 0.09), 0.82, 0.35)
     wall_mat = _mat(Color(0.52, 0.43, 0.30))
     grass_mat = _mat(Color(0.30, 0.31, 0.19))
+    glass_mat = _mat(Color(0.055, 0.12, 0.15), 0.22, 0.35)
+    metal_mat = _mat(Color(0.34, 0.32, 0.27), 0.42, 0.72)
+    sign_mat = _mat(Color(0.68, 0.12, 0.055), 0.55, 0.15)
 
 func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, solid: bool = false) -> Node3D:
     var holder: Node3D
@@ -59,7 +65,7 @@ func _build_landscape() -> void:
     _box(self, Vector3(700, 1, 700), Vector3(0, -0.65, -120), ground_mat, true)
     var rng := RandomNumberGenerator.new()
     rng.seed = 73421
-    for i in range(150):
+    for i in range(300):
         var x := rng.randf_range(-220.0, 220.0)
         var z := rng.randf_range(-360.0, 180.0)
         if absf(x) < 14.0:
@@ -146,7 +152,9 @@ func _build_sky_and_lighting() -> void:
     env.ambient_light_energy = 0.8
     env.fog_enabled = true
     env.fog_light_color = Color(0.67, 0.61, 0.49)
-    env.fog_density = 0.0018
+    env.fog_density = 0.00125
+    env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    env.ambient_light_sky_contribution = 0.35
     var world_env := WorldEnvironment.new()
     world_env.environment = env
     add_child(world_env)
@@ -154,7 +162,9 @@ func _build_sky_and_lighting() -> void:
     sun.rotation_degrees = Vector3(-38, -28, 0)
     sun.light_color = Color(1.0, 0.82, 0.62)
     sun.light_energy = 1.35
-    sun.shadow_enabled = false
+    sun.shadow_enabled = true
+    sun.directional_shadow_max_distance = 85.0
+    sun.shadow_bias = 0.08
     add_child(sun)
 
 func _spawn_player() -> void:
