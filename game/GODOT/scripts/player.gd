@@ -21,6 +21,8 @@ var joystick_center := Vector2.ZERO
 var sprint_button: Button
 var jump_button: Button
 var action_button: Button
+var nearby_vehicle: Node3D
+var in_vehicle := false
 
 func _ready() -> void:
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -86,7 +88,8 @@ func _build_hud() -> void:
 
     sprint_button = _make_button("БЕГ", Vector2(112, 66), 20)
     jump_button = _make_button("ПРЫЖОК", Vector2(112, 66), 17)
-    action_button = _make_button("ДЕЙСТВИЕ", Vector2(112, 54), 15)
+    action_button = _make_button("СЕСТЬ", Vector2(112, 54), 15)
+    action_button.visible = false
     for button in [sprint_button, jump_button, action_button]:
         button.mouse_filter = Control.MOUSE_FILTER_IGNORE
         overlay.add_child(button)
@@ -119,6 +122,8 @@ func _layout_hud() -> void:
         action_button.position = Vector2(size.x - 142.0, size.y - 158.0)
 
 func _button_at(pos: Vector2) -> String:
+    if in_vehicle:
+        return ""
     if sprint_button.get_global_rect().has_point(pos):
         return "sprint"
     if jump_button.get_global_rect().has_point(pos):
@@ -191,20 +196,35 @@ func _input(event: InputEvent) -> void:
         elif look_touch == -2 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
             _look(event.relative)
 
-func _try_vehicle_interaction() -> void:
-    var nearest: Node = null
-    var nearest_distance := 5.0
+func _update_vehicle_prompt() -> void:
+    nearby_vehicle = null
+    var nearest_distance := 3.4
     for candidate in get_tree().get_nodes_in_group("drivable_vehicle"):
+        if candidate.get("driver") != null:
+            continue
         var distance := global_position.distance_to(candidate.global_position)
         if distance < nearest_distance:
-            nearest = candidate
+            nearby_vehicle = candidate
             nearest_distance = distance
-    if nearest != null and nearest.has_method("enter_vehicle"):
-        nearest.enter_vehicle(self)
-        status_label.text = "ВЫ ЗА РУЛЁМ"
-    else:
-        status_label.text = "ПОДОЙДИТЕ БЛИЖЕ К МАШИНЕ"
+    action_button.visible = nearby_vehicle != null and not in_vehicle
+    if action_button.visible:
+        action_button.text = "СЕСТЬ"
 
+func set_vehicle_mode(active: bool) -> void:
+    in_vehicle = active
+    overlay.visible = not active
+    joystick_vector = Vector2.ZERO
+    joystick_touch = -1
+    look_touch = -1
+    sprint_touch_ids.clear()
+    button_touch_ids.clear()
+    _reset_joystick()
+
+func _try_vehicle_interaction() -> void:
+    if nearby_vehicle != null and is_instance_valid(nearby_vehicle) and nearby_vehicle.has_method("enter_vehicle"):
+        nearby_vehicle.enter_vehicle(self)
+        status_label.text = "ВЫ ЗА РУЛЁМ"
+    
 func _update_joystick(pos: Vector2) -> void:
     var delta := pos - joystick_center
     joystick_vector = (delta / 58.0).limit_length(1.0)
@@ -224,6 +244,8 @@ func _look(delta: Vector2) -> void:
     $CameraPivot.rotation.x = pitch
 
 func _physics_process(delta: float) -> void:
+    if not in_vehicle:
+        _update_vehicle_prompt()
     var keys := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     var move_input := joystick_vector if joystick_touch != -1 else keys
     var direction := (transform.basis * Vector3(move_input.x, 0, move_input.y)).normalized()
