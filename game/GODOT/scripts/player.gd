@@ -24,6 +24,7 @@ func _ready() -> void:
     add_child(hud)
     _build_hud()
     _layout_hud()
+    get_viewport().size_changed.connect(_layout_hud)
 
 func _make_circle(parent: Control, diameter: float, color: Color) -> Panel:
     var panel := Panel.new()
