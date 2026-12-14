@@ -42,6 +42,7 @@ func _build_controls() -> void:
     controls = Control.new()
     controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    controls.visible = false
     hud.add_child(controls)
     speed_label = Label.new()
     speed_label.position = Vector2(26, 22)
