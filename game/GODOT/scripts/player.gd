@@ -89,7 +89,8 @@ func _build_hud() -> void:
     sprint_button = _make_button("БЕГ", Vector2(112, 66), 20)
     jump_button = _make_button("ПРЫЖОК", Vector2(112, 66), 17)
     action_button = _make_button("СЕСТЬ", Vector2(112, 54), 15)
-    action_button.visible = false
+    action_button.visible = true
+    action_button.text = "ВЗАИМОДЕЙСТВИЕ"
     for button in [sprint_button, jump_button, action_button]:
         button.mouse_filter = Control.MOUSE_FILTER_IGNORE
         overlay.add_child(button)
@@ -133,6 +134,8 @@ func _button_at(pos: Vector2) -> String:
     return ""
 
 func _input(event: InputEvent) -> void:
+    if in_vehicle:
+        return
     var screen_size := get_viewport().get_visible_rect().size
     if event is InputEventScreenTouch:
         if event.pressed:
@@ -206,13 +209,13 @@ func _update_vehicle_prompt() -> void:
         if distance < nearest_distance:
             nearby_vehicle = candidate
             nearest_distance = distance
-    action_button.visible = nearby_vehicle != null and not in_vehicle
-    if action_button.visible:
-        action_button.text = "СЕСТЬ"
+    action_button.visible = not in_vehicle
+    action_button.text = "СЕСТЬ" if nearby_vehicle != null else "ВЗАИМОДЕЙСТВИЕ"
 
 func set_vehicle_mode(active: bool) -> void:
     in_vehicle = active
     overlay.visible = not active
+    action_button.visible = not active
     joystick_vector = Vector2.ZERO
     joystick_touch = -1
     look_touch = -1
@@ -224,6 +227,8 @@ func _try_vehicle_interaction() -> void:
     if nearby_vehicle != null and is_instance_valid(nearby_vehicle) and nearby_vehicle.has_method("enter_vehicle"):
         nearby_vehicle.enter_vehicle(self)
         status_label.text = "ВЫ ЗА РУЛЁМ"
+    else:
+        status_label.text = "РЯДОМ НЕТ ОБЪЕКТОВ ДЛЯ ВЗАИМОДЕЙСТВИЯ"
     
 func _update_joystick(pos: Vector2) -> void:
     var delta := pos - joystick_center
