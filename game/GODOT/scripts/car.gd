@@ -1,10 +1,10 @@
 extends CharacterBody3D
 
-@export var acceleration := 7.5
-@export var braking := 12.0
-@export var max_speed := 27.0
-@export var reverse_speed := 9.0
-@export var steering_rate := 1.15
+@export var acceleration := 8.5
+@export var braking := 15.0
+@export var max_speed := 31.0
+@export var reverse_speed := 10.0
+@export var steering_rate := 1.35
 
 var driver: CharacterBody3D
 var speed := 0.0
@@ -12,7 +12,12 @@ var gas_pressed := false
 var reverse_pressed := false
 var left_pressed := false
 var right_pressed := false
+var look_touch := -1
+var look_mouse := false
+var look_yaw := 0.0
+var look_pitch := 0.0
 var camera: Camera3D
+var camera_pivot: Node3D
 var hud: CanvasLayer
 var controls: Control
 var speed_label: Label
@@ -24,11 +29,14 @@ var exit_button: Button
 var wheels: Array[Node3D] = []
 
 func _ready() -> void:
+    camera_pivot = Node3D.new()
+    camera_pivot.name = "VehicleCameraPivot"
+    camera_pivot.position = Vector3(-0.48, 2.08, 0.28)
+    add_child(camera_pivot)
     camera = Camera3D.new()
     camera.name = "VehicleCamera"
-    camera.position = Vector3(-0.55, 2.05, 0.42)
-    camera.fov = 84.0
-    add_child(camera)
+    camera.fov = 88.0
+    camera_pivot.add_child(camera)
     camera.current = false
     for node in get_children():
         if node is MeshInstance3D and String(node.name).begins_with("Wheel_"):
@@ -52,7 +60,7 @@ func _build_controls() -> void:
     left_button = _make_button("◀", Vector2(76, 76))
     right_button = _make_button("▶", Vector2(76, 76))
     gas_button = _make_button("ГАЗ", Vector2(112, 76))
-    reverse_button = _make_button("НАЗАД", Vector2(112, 76))
+    reverse_button = _make_button("ТОРМОЗ / НАЗАД", Vector2(142, 76))
     exit_button = _make_button("ВЫЛЕЗТИ", Vector2(124, 56))
     for b in [left_button, right_button, gas_button, reverse_button, exit_button]:
         controls.add_child(b)
@@ -71,12 +79,12 @@ func _make_button(caption: String, button_size: Vector2) -> Button:
     var b := Button.new()
     b.text = caption
     b.size = button_size
-    b.add_theme_font_size_override("font_size", 17)
+    b.add_theme_font_size_override("font_size", 16)
     var style := StyleBoxFlat.new()
-    style.bg_color = Color(0.07, 0.10, 0.10, 0.84)
-    style.border_color = Color(0.86, 0.72, 0.48, 0.95)
+    style.bg_color = Color(0.055, 0.075, 0.075, 0.88)
+    style.border_color = Color(0.90, 0.72, 0.42, 0.98)
     style.set_border_width_all(2)
-    style.set_corner_radius_all(14)
+    style.set_corner_radius_all(16)
     b.add_theme_stylebox_override("normal", style)
     b.add_theme_stylebox_override("hover", style)
     b.add_theme_stylebox_override("pressed", style)
@@ -86,11 +94,49 @@ func _layout_controls() -> void:
     if controls == null:
         return
     var s := get_viewport().get_visible_rect().size
-    left_button.position = Vector2(28, s.y - 104)
-    right_button.position = Vector2(116, s.y - 104)
-    gas_button.position = Vector2(s.x - 132, s.y - 104)
-    reverse_button.position = Vector2(s.x - 260, s.y - 104)
+    left_button.position = Vector2(28, s.y - 108)
+    right_button.position = Vector2(116, s.y - 108)
+    gas_button.position = Vector2(s.x - 132, s.y - 108)
+    reverse_button.position = Vector2(s.x - 286, s.y - 108)
     exit_button.position = Vector2(s.x - 150, 22)
+
+func _input(event: InputEvent) -> void:
+    if driver == null:
+        return
+    var p := Vector2.ZERO
+    if event is InputEventScreenTouch:
+        p = event.position
+        if event.pressed:
+            if _over_vehicle_button(p):
+                return
+            if p.x > get_viewport().get_visible_rect().size.x * 0.38 and p.y < get_viewport().get_visible_rect().size.y - 125 and look_touch == -1:
+                look_touch = event.index
+        elif event.index == look_touch:
+            look_touch = -1
+    elif event is InputEventScreenDrag:
+        if event.index == look_touch:
+            _look_camera(event.relative)
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        if event.pressed:
+            p = event.position
+            if not _over_vehicle_button(p) and p.x > get_viewport().get_visible_rect().size.x * 0.38:
+                look_mouse = true
+        else:
+            look_mouse = false
+    elif event is InputEventMouseMotion and look_mouse:
+        _look_camera(event.relative)
+
+func _over_vehicle_button(p: Vector2) -> bool:
+    for b in [left_button, right_button, gas_button, reverse_button, exit_button]:
+        if is_instance_valid(b) and b.get_global_rect().has_point(p):
+            return true
+    return false
+
+func _look_camera(delta: Vector2) -> void:
+    look_yaw = clampf(look_yaw - delta.x * 0.0042, -1.35, 1.35)
+    look_pitch = clampf(look_pitch - delta.y * 0.0035, -0.65, 0.55)
+    camera_pivot.rotation.y = look_yaw
+    camera_pivot.rotation.x = look_pitch
 
 func enter_vehicle(player: CharacterBody3D) -> void:
     if driver != null:
@@ -103,6 +149,9 @@ func enter_vehicle(player: CharacterBody3D) -> void:
     var player_camera := driver.get_node_or_null("CameraPivot/Camera3D") as Camera3D
     if player_camera:
         player_camera.current = false
+    camera_pivot.rotation = Vector3.ZERO
+    look_yaw = 0.0
+    look_pitch = 0.0
     camera.current = true
     controls.visible = true
     speed = 0.0
@@ -127,6 +176,8 @@ func exit_vehicle() -> void:
     reverse_pressed = false
     left_pressed = false
     right_pressed = false
+    look_touch = -1
+    look_mouse = false
     speed = 0.0
 
 func _physics_process(delta: float) -> void:
@@ -140,7 +191,7 @@ func _physics_process(delta: float) -> void:
         else:
             speed = move_toward(speed, -reverse_speed, acceleration * 0.55 * delta)
     else:
-        speed = move_toward(speed, 0.0, 1.8 * delta)
+        speed = move_toward(speed, 0.0, 2.0 * delta)
     var steer := float(right_pressed) - float(left_pressed)
     if absf(speed) > 0.15:
         rotation.y -= steer * steering_rate * delta * clampf(absf(speed) / 5.0, 0.2, 1.0) * signf(speed)
