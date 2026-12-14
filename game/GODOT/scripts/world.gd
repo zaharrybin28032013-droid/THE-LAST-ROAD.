@@ -10,14 +10,15 @@ var grass_mat: StandardMaterial3D
 var glass_mat: StandardMaterial3D
 var metal_mat: StandardMaterial3D
 var sign_mat: StandardMaterial3D
+var wood_mat: StandardMaterial3D
+var tire_mat: StandardMaterial3D
 
 func _ready() -> void:
     _make_materials()
     _build_landscape()
     _build_road()
     _build_gate()
-    _build_gas_station()
-    _build_house()
+    _spawn_random_locations()
     _build_abandoned_car()
     _spawn_player()
     _build_sky_and_lighting()
@@ -39,18 +40,17 @@ func _make_materials() -> void:
     glass_mat = _mat(Color(0.055, 0.12, 0.15), 0.22, 0.35)
     metal_mat = _mat(Color(0.34, 0.32, 0.27), 0.42, 0.72)
     sign_mat = _mat(Color(0.68, 0.12, 0.055), 0.55, 0.15)
+    wood_mat = _mat(Color(0.24, 0.17, 0.11), 0.92)
+    tire_mat = _mat(Color(0.025, 0.026, 0.024), 0.96)
 
 func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, solid: bool = false) -> Node3D:
-    var holder: Node3D
+    var holder: Node3D = StaticBody3D.new() if solid else Node3D.new()
     if solid:
-        holder = StaticBody3D.new()
         var collision := CollisionShape3D.new()
         var shape := BoxShape3D.new()
         shape.size = size
         collision.shape = shape
         holder.add_child(collision)
-    else:
-        holder = Node3D.new()
     holder.position = pos
     var mesh_node := MeshInstance3D.new()
     var mesh := BoxMesh.new()
@@ -65,9 +65,9 @@ func _build_landscape() -> void:
     _box(self, Vector3(700, 1, 700), Vector3(0, -0.65, -120), ground_mat, true)
     var rng := RandomNumberGenerator.new()
     rng.seed = 73421
-    for i in range(300):
+    for i in range(420):
         var x := rng.randf_range(-220.0, 220.0)
-        var z := rng.randf_range(-360.0, 180.0)
+        var z := rng.randf_range(-430.0, 180.0)
         if absf(x) < 14.0:
             continue
         var tuft := MeshInstance3D.new()
@@ -81,91 +81,171 @@ func _build_landscape() -> void:
         add_child(tuft)
     for i in range(12):
         var x := -180.0 + float(i) * 32.0
-        _box(self, Vector3(2.2, 1.2, 2.2), Vector3(x, 0.3, -95.0 - float(i % 3) * 18.0), _mat(Color(0.31, 0.29, 0.22)), false)
+        _box(self, Vector3(2.2, 1.2, 2.2), Vector3(x, 0.3, -95.0 - float(i % 3) * 18.0), _mat(Color(0.31, 0.29, 0.22)))
 
 func _build_road() -> void:
-    _box(self, Vector3(13, 0.18, 620), Vector3(0, -0.02, -135), road_mat, false)
-    _box(self, Vector3(0.22, 0.03, 620), Vector3(-6.0, 0.09, -135), _mat(Color(0.78, 0.68, 0.43)), false)
-    _box(self, Vector3(0.22, 0.03, 620), Vector3(6.0, 0.09, -135), _mat(Color(0.78, 0.68, 0.43)), false)
+    _box(self, Vector3(13, 0.18, 620), Vector3(0, -0.02, -135), road_mat)
+    _box(self, Vector3(0.22, 0.03, 620), Vector3(-6.0, 0.09, -135), _mat(Color(0.78, 0.68, 0.43)))
+    _box(self, Vector3(0.22, 0.03, 620), Vector3(6.0, 0.09, -135), _mat(Color(0.78, 0.68, 0.43)))
     for z in range(-430, 180, 18):
-        _box(self, Vector3(0.18, 0.025, 7.0), Vector3(0, 0.09, float(z)), _mat(Color(0.82, 0.78, 0.63)), false)
+        _box(self, Vector3(0.18, 0.025, 7.0), Vector3(0, 0.09, float(z)), _mat(Color(0.82, 0.78, 0.63)))
 
 func _build_gate() -> void:
+    # The checkpoint is deliberately open: only side pillars and the overhead beam remain.
     _box(self, Vector3(1.0, 8.0, 1.0), Vector3(-7.0, 4.0, -42.0), rust_mat, true)
     _box(self, Vector3(1.0, 8.0, 1.0), Vector3(7.0, 4.0, -42.0), rust_mat, true)
     _box(self, Vector3(15.0, 1.0, 1.0), Vector3(0, 8.0, -42.0), rust_mat, true)
-    _box(self, Vector3(13.5, 4.5, 0.45), Vector3(0, 2.3, -42.0), _mat(Color(0.16, 0.18, 0.16)), true)
-    _box(self, Vector3(11.0, 0.12, 0.08), Vector3(0, 3.2, -41.72), _mat(Color(0.78, 0.12, 0.07)), false)
-    _box(self, Vector3(8.0, 0.12, 0.08), Vector3(0, 2.4, -41.72), _mat(Color(0.78, 0.12, 0.07)), false)
-    _box(self, Vector3(10.0, 0.08, 0.08), Vector3(0, 1.6, -41.72), _mat(Color(0.78, 0.12, 0.07)), false)
-    _box(self, Vector3(13.0, 0.06, 0.2), Vector3(0, 9.0, -42.0), _mat(Color(0.8, 0.08, 0.04)), false)
+    _box(self, Vector3(13.0, 0.12, 0.12), Vector3(0, 6.7, -41.42), sign_mat)
+    _box(self, Vector3(13.0, 0.06, 0.2), Vector3(0, 9.0, -42.0), sign_mat)
+    # Open gate leaves folded back beside the pillars.
+    for side in [-1.0, 1.0]:
+        var leaf := _box(self, Vector3(0.18, 4.5, 2.2), Vector3(side * 6.0, 2.3, -40.0), metal_mat)
+        leaf.rotation.y = side * 0.55
 
-func _build_gas_station() -> void:
-    # Wide concrete forecourt and layered station building.
-    _box(self, Vector3(34, 0.38, 29), Vector3(24, -0.02, -69), concrete_mat, true)
-    _box(self, Vector3(20, 7.2, 15), Vector3(24, 3.8, -79), wall_mat, true)
-    _box(self, Vector3(22, 0.45, 16.5), Vector3(24, 7.55, -79), metal_mat, false)
-    # Front entrance and shop windows.
-    _box(self, Vector3(3.0, 3.7, 0.18), Vector3(24, 2.05, -71.38), metal_mat, false)
-    _box(self, Vector3(2.35, 3.0, 0.12), Vector3(24, 2.0, -71.25), glass_mat, false)
-    for x in [18.0, 30.0]:
-        _box(self, Vector3(5.0, 2.7, 0.16), Vector3(x, 4.15, -71.35), glass_mat, false)
-        _box(self, Vector3(5.25, 0.16, 0.22), Vector3(x, 5.58, -71.25), metal_mat, false)
-        _box(self, Vector3(0.16, 2.85, 0.22), Vector3(x - 2.58, 4.15, -71.25), metal_mat, false)
-        _box(self, Vector3(0.16, 2.85, 0.22), Vector3(x + 2.58, 4.15, -71.25), metal_mat, false)
-    _box(self, Vector3(13.0, 0.85, 0.28), Vector3(24, 6.35, -71.25), sign_mat, false)
-    _box(self, Vector3(11.0, 0.12, 0.08), Vector3(24, 6.38, -71.05), _mat(Color(1.0, 0.83, 0.54), 0.4), false)
-    # Large canopy and four steel supports.
-    _box(self, Vector3(31, 0.65, 14), Vector3(24, 6.5, -55), sign_mat, false)
-    _box(self, Vector3(30, 0.18, 13), Vector3(24, 6.12, -55), metal_mat, false)
-    for x in [11.0, 37.0]:
-        for z in [-60.0, -50.0]:
-            _box(self, Vector3(0.55, 6.0, 0.55), Vector3(x, 3.0, z), metal_mat, true)
-            _box(self, Vector3(0.8, 0.22, 0.8), Vector3(x, 5.8, z), sign_mat, false)
-    # Three complete fuel pumps with displays and hoses.
-    for x in [17.0, 24.0, 31.0]:
-        _box(self, Vector3(2.0, 0.28, 1.8), Vector3(x, 0.32, -55), metal_mat, true)
-        _box(self, Vector3(1.35, 2.7, 1.0), Vector3(x, 1.78, -55), _mat(Color(0.72, 0.69, 0.59), 0.5, 0.25), true)
-        _box(self, Vector3(0.92, 0.62, 0.08), Vector3(x, 2.35, -54.47), glass_mat, false)
-        _box(self, Vector3(0.72, 0.12, 0.09), Vector3(x, 1.78, -54.45), sign_mat, false)
-        _box(self, Vector3(0.12, 1.25, 0.12), Vector3(x + 0.76, 1.65, -55.0), metal_mat, false)
-        _box(self, Vector3(0.12, 0.65, 0.12), Vector3(x + 0.76, 1.15, -54.4), _mat(Color(0.035, 0.035, 0.03)), false)
-    # Exterior warm lamps.
-    for x in [15.0, 33.0]:
+func _spawn_random_locations() -> void:
+    var rng := RandomNumberGenerator.new()
+    rng.randomize()
+    var station_slots := [-155.0, -265.0, -365.0]
+    var house_slots := [-125.0, -215.0, -315.0, -405.0]
+    # One roadside fuel stop and two houses per run, at shuffled road intervals.
+    var station_z: float = station_slots[rng.randi_range(0, station_slots.size() - 1)]
+    var station_side: float = -1.0 if rng.randf() < 0.5 else 1.0
+    _build_gas_station(Vector3(station_side * 23.0, 0.0, station_z))
+    var chosen: Array = []
+    while chosen.size() < 2:
+        var idx := rng.randi_range(0, house_slots.size() - 1)
+        if not chosen.has(idx) and absf(house_slots[idx] - station_z) > 35.0:
+            chosen.append(idx)
+    for idx in chosen:
+        var side: float = -1.0 if rng.randf() < 0.5 else 1.0
+        _build_house(Vector3(side * rng.randf_range(19.0, 25.0), 0.0, house_slots[idx]))
+
+func _build_gas_station(origin: Vector3) -> void:
+    var site := Node3D.new()
+    site.position = origin
+    add_child(site)
+    # Forecourt and shop shell with a real walk-through doorway.
+    _box(site, Vector3(34, 0.38, 29), Vector3(0, -0.02, 0), concrete_mat, true)
+    _box(site, Vector3(20, 0.35, 15), Vector3(0, 0.2, -10), concrete_mat)
+    _box(site, Vector3(20, 7.2, 0.55), Vector3(0, 3.8, -17.2), wall_mat, true)
+    _box(site, Vector3(0.55, 7.2, 15), Vector3(-9.72, 3.8, -10), wall_mat, true)
+    _box(site, Vector3(0.55, 7.2, 15), Vector3(9.72, 3.8, -10), wall_mat, true)
+    # Front wall split around a 2.5m entrance.
+    _box(site, Vector3(8.7, 7.2, 0.55), Vector3(-5.65, 3.8, -2.8), wall_mat, true)
+    _box(site, Vector3(8.7, 7.2, 0.55), Vector3(5.65, 3.8, -2.8), wall_mat, true)
+    _box(site, Vector3(2.6, 2.2, 0.55), Vector3(0, 6.3, -2.8), wall_mat, true)
+    _box(site, Vector3(20.8, 0.55, 16.0), Vector3(0, 7.55, -10), metal_mat)
+    _box(site, Vector3(2.2, 0.18, 0.16), Vector3(0, 4.85, -2.42), sign_mat)
+    # Door frame and open door leaf (door stands ajar, leaving the opening clear).
+    for x in [-1.35, 1.35]:
+        _box(site, Vector3(0.16, 3.2, 0.22), Vector3(x, 1.8, -2.45), metal_mat)
+    _box(site, Vector3(0.12, 3.0, 2.1), Vector3(1.25, 1.65, -1.7), wood_mat)
+    # Interior floor, back counter, shelves and ceiling lights.
+    _box(site, Vector3(18.8, 0.18, 13.8), Vector3(0, 0.12, -10), concrete_mat, true)
+    _box(site, Vector3(7.5, 1.1, 1.0), Vector3(-4.8, 1.0, -15.0), wood_mat, true)
+    for x in [-8.0, -5.0, 5.0, 8.0]:
+        _box(site, Vector3(0.18, 3.2, 0.35), Vector3(x, 2.0, -14.5), metal_mat)
+    for x in [-5.0, 0.0, 5.0]:
+        var light := OmniLight3D.new()
+        light.position = Vector3(x, 5.7, -10)
+        light.light_color = Color(1.0, 0.78, 0.52)
+        light.light_energy = 0.55
+        light.omni_range = 7.0
+        site.add_child(light)
+    # Canopy, steel supports, pumps with displays and hoses.
+    _box(site, Vector3(31, 0.65, 14), Vector3(0, 6.5, 14), sign_mat)
+    _box(site, Vector3(30, 0.18, 13), Vector3(0, 6.12, 14), metal_mat)
+    for x in [-13.0, 13.0]:
+        for z in [9.0, 19.0]:
+            _box(site, Vector3(0.55, 6.0, 0.55), Vector3(x, 3.0, z), metal_mat, true)
+    for x in [-7.0, 0.0, 7.0]:
+        _box(site, Vector3(2.0, 0.28, 1.8), Vector3(x, 0.32, 14), metal_mat, true)
+        _box(site, Vector3(1.35, 2.7, 1.0), Vector3(x, 1.78, 14), _mat(Color(0.72, 0.69, 0.59), 0.5, 0.25), true)
+        _box(site, Vector3(0.92, 0.62, 0.08), Vector3(x, 2.35, 14.53), glass_mat)
+        _box(site, Vector3(0.12, 1.25, 0.12), Vector3(x + 0.76, 1.65, 14), metal_mat)
+        var hose := MeshInstance3D.new()
+        var hose_mesh := TorusMesh.new()
+        hose_mesh.inner_radius = 0.045
+        hose_mesh.outer_radius = 0.075
+        hose.mesh = hose_mesh
+        hose.position = Vector3(x + 0.8, 1.0, 14.45)
+        hose.material_override = tire_mat
+        site.add_child(hose)
+    _box(site, Vector3(12.0, 0.5, 0.6), Vector3(0, 8.0, 21.3), sign_mat)
+    _box(site, Vector3(10.0, 0.12, 0.08), Vector3(0, 8.02, 21.0), _mat(Color(1.0, 0.83, 0.54), 0.4))
+
+func _build_house(origin: Vector3) -> void:
+    var house := Node3D.new()
+    house.position = origin
+    add_child(house)
+    # A small abandoned roadside house, built around an accessible doorway.
+    _box(house, Vector3(15, 0.3, 12), Vector3(0, 0.15, -5), concrete_mat, true)
+    _box(house, Vector3(15, 5.8, 0.5), Vector3(0, 3.0, -11), wall_mat, true)
+    _box(house, Vector3(0.5, 5.8, 12), Vector3(-7.25, 3.0, -5), wall_mat, true)
+    _box(house, Vector3(0.5, 5.8, 12), Vector3(7.25, 3.0, -5), wall_mat, true)
+    _box(house, Vector3(5.6, 5.8, 0.5), Vector3(-4.7, 3.0, 1), wall_mat, true)
+    _box(house, Vector3(5.6, 5.8, 0.5), Vector3(4.7, 3.0, 1), wall_mat, true)
+    _box(house, Vector3(2.8, 2.0, 0.5), Vector3(0, 4.9, 1), wall_mat, true)
+    # Roof slabs, weathered trim and open entrance.
+    _box(house, Vector3(8.2, 0.35, 14), Vector3(-3.7, 6.0, -5), rust_mat)
+    _box(house, Vector3(8.2, 0.35, 14), Vector3(3.7, 6.0, -5), rust_mat)
+    _box(house, Vector3(3.0, 3.5, 0.18), Vector3(1.65, 2.0, 1.28), wood_mat)
+    _box(house, Vector3(3.2, 0.18, 0.2), Vector3(0, 5.95, 1.2), metal_mat)
+    # Interior floor, partition and furniture silhouettes.
+    _box(house, Vector3(14.2, 0.16, 11.2), Vector3(0, 0.32, -5), concrete_mat, true)
+    _box(house, Vector3(0.18, 2.8, 5.0), Vector3(-2.2, 1.8, -7.5), wood_mat)
+    _box(house, Vector3(3.6, 0.65, 1.6), Vector3(3.0, 0.7, -8.0), wood_mat)
+    for x in [-4.7, 4.7]:
+        _box(house, Vector3(2.5, 1.8, 0.16), Vector3(x, 3.6, 1.28), glass_mat)
+        _box(house, Vector3(2.7, 0.14, 0.2), Vector3(x, 4.55, 1.25), metal_mat)
+    for x in [-4.5, 4.5]:
         var lamp := OmniLight3D.new()
-        lamp.position = Vector3(x, 5.7, -68.5)
-        lamp.light_color = Color(1.0, 0.72, 0.42)
-        lamp.light_energy = 0.7
-        lamp.omni_range = 9.0
-        add_child(lamp)
-        _box(self, Vector3(0.9, 0.16, 0.45), Vector3(x, 5.65, -68.5), _mat(Color(1.0, 0.78, 0.48), 0.3), false)
-
-func _build_house() -> void:
-    _box(self, Vector3(15, 6, 12), Vector3(-27, 3, -68), wall_mat, true)
-    _box(self, Vector3(17, 1, 14), Vector3(-27, 6.5, -68), rust_mat, false)
-    _box(self, Vector3(3.0, 3.5, 0.18), Vector3(-27, 2.0, -61.85), _mat(Color(0.15, 0.12, 0.09)), false)
-    _box(self, Vector3(3.0, 2.0, 0.2), Vector3(-32, 3.8, -61.8), _mat(Color(0.12, 0.18, 0.20)), false)
-    _box(self, Vector3(3.0, 2.0, 0.2), Vector3(-22, 3.8, -61.8), _mat(Color(0.12, 0.18, 0.20)), false)
+        lamp.position = Vector3(x, 4.8, -5)
+        lamp.light_color = Color(1.0, 0.72, 0.48)
+        lamp.light_energy = 0.22
+        lamp.omni_range = 5.0
+        house.add_child(lamp)
 
 func _build_abandoned_car() -> void:
     var car := Node3D.new()
     car.position = Vector3(-11, 0, -25)
     car.rotation.y = -0.22
     add_child(car)
-    _box(car, Vector3(5.2, 1.2, 2.5), Vector3(0, 1.0, 0), _mat(Color(0.20, 0.23, 0.22), 0.7, 0.25), true)
-    _box(car, Vector3(2.8, 1.0, 2.1), Vector3(-0.15, 2.0, 0), _mat(Color(0.10, 0.15, 0.17), 0.25, 0.25), false)
-    for x in [-1.7, 1.7]:
-        for z in [-1.3, 1.3]:
+    var body_mat := _mat(Color(0.17, 0.20, 0.19), 0.62, 0.32)
+    var trim_mat := _mat(Color(0.055, 0.065, 0.065), 0.35, 0.5)
+    var lamp_mat := _mat(Color(0.95, 0.78, 0.48), 0.25, 0.1)
+    # More recognizable old off-road wagon silhouette.
+    _box(car, Vector3(5.8, 1.05, 2.55), Vector3(0, 1.05, 0), body_mat, true)
+    _box(car, Vector3(3.0, 1.15, 2.2), Vector3(-0.15, 2.0, 0), body_mat)
+    _box(car, Vector3(2.65, 0.88, 2.05), Vector3(-0.15, 2.02, 0), glass_mat)
+    _box(car, Vector3(5.7, 0.18, 2.65), Vector3(0, 1.62, 0), trim_mat)
+    _box(car, Vector3(0.22, 0.48, 2.5), Vector3(2.75, 1.12, 0), trim_mat)
+    _box(car, Vector3(0.18, 0.38, 2.5), Vector3(-2.75, 1.12, 0), trim_mat)
+    _box(car, Vector3(0.18, 0.45, 1.9), Vector3(2.95, 1.25, 0), lamp_mat)
+    _box(car, Vector3(0.18, 0.45, 1.9), Vector3(-2.95, 1.25, 0), sign_mat)
+    _box(car, Vector3(0.16, 0.12, 2.2), Vector3(3.0, 0.68, 0), metal_mat)
+    for x in [-1.85, 1.85]:
+        for z in [-1.35, 1.35]:
             var wheel := MeshInstance3D.new()
             var mesh := CylinderMesh.new()
-            mesh.top_radius = 0.52
-            mesh.bottom_radius = 0.52
-            mesh.height = 0.32
+            mesh.top_radius = 0.58
+            mesh.bottom_radius = 0.58
+            mesh.height = 0.38
             wheel.mesh = mesh
             wheel.rotation.z = PI * 0.5
-            wheel.position = Vector3(x, 0.55, z)
-            wheel.material_override = _mat(Color(0.035, 0.035, 0.03))
+            wheel.position = Vector3(x, 0.62, z)
+            wheel.material_override = tire_mat
             car.add_child(wheel)
+            var hub := MeshInstance3D.new()
+            var hub_mesh := CylinderMesh.new()
+            hub_mesh.top_radius = 0.24
+            hub_mesh.bottom_radius = 0.24
+            hub_mesh.height = 0.4
+            hub.mesh = hub_mesh
+            hub.rotation.z = PI * 0.5
+            hub.position = Vector3(x, 0.62, z + (0.21 if z > 0 else -0.21))
+            hub.material_override = metal_mat
+            car.add_child(hub)
 
 func _build_sky_and_lighting() -> void:
     var env := Environment.new()
@@ -205,13 +285,22 @@ func _spawn_player() -> void:
     player.set_script(PLAYER_SCRIPT)
     var collision := CollisionShape3D.new()
     var capsule := CapsuleShape3D.new()
-    capsule.radius = 0.36
-    capsule.height = 1.8
+    capsule.radius = 0.48
+    capsule.height = 2.15
     collision.shape = capsule
     player.add_child(collision)
+    # Visible first-person body silhouette and arms are kept below the camera.
+    var torso := MeshInstance3D.new()
+    var torso_mesh := CapsuleMesh.new()
+    torso_mesh.radius = 0.43
+    torso_mesh.height = 1.45
+    torso.mesh = torso_mesh
+    torso.position = Vector3(0, -0.15, 0)
+    torso.material_override = _mat(Color(0.16, 0.19, 0.18))
+    player.add_child(torso)
     var pivot := Node3D.new()
     pivot.name = "CameraPivot"
-    pivot.position = Vector3(0, 0.55, 0)
+    pivot.position = Vector3(0, 0.78, 0)
     player.add_child(pivot)
     var camera := Camera3D.new()
     camera.name = "Camera3D"
