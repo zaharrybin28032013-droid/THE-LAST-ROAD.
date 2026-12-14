@@ -14,7 +14,6 @@ public static class LastRoadAndroidBuild
         const string apkPath = outputDirectory + "/THE_LAST_ROAD.apk";
 
         Directory.CreateDirectory(outputDirectory);
-
         EditorBuildSettings.scenes = new[]
         {
             new EditorBuildSettingsScene(scenePath, true)
@@ -24,7 +23,7 @@ public static class LastRoadAndroidBuild
         PlayerSettings.companyName = "Last Road Studio";
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.lastroad.game");
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
-        PlayerSettings.Android.minSdkVersion = Android最低SdkVersion();
+        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel23;
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
 
         var options = new BuildPlayerOptions
@@ -40,10 +39,5 @@ public static class LastRoadAndroidBuild
             throw new System.Exception("Android build failed: " + report.summary.result);
 
         Debug.Log("THE LAST ROAD APK created: " + Path.GetFullPath(apkPath));
-    }
-
-    private static Android最低SdkVersion Android最低SdkVersion()
-    {
-        return Android最低SdkVersion.AndroidApiLevel23;
     }
 }
