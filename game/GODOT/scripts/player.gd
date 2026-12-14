@@ -10,13 +10,17 @@ var pitch := 0.0
 var joystick_touch := -1
 var look_touch := -1
 var joystick_vector := Vector2.ZERO
-var sprint_touch := false
+var sprint_touch_ids: Dictionary = {}
+var button_touch_ids: Dictionary = {}
 var hud: CanvasLayer
 var overlay: Control
 var joystick_base: Panel
 var joystick_knob: Panel
 var status_label: Label
 var joystick_center := Vector2.ZERO
+var sprint_button: Button
+var jump_button: Button
+var action_button: Button
 
 func _ready() -> void:
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -58,59 +62,49 @@ func _build_hud() -> void:
     overlay.add_child(title)
 
     var hint := Label.new()
-    hint.text = "ЛЕВАЯ СТОРОНА — ДВИЖЕНИЕ     ПРАВАЯ — ОБЗОР"
+    hint.text = "ДЖОЙСТИК — ДВИЖЕНИЕ     СВОБОДНАЯ ПРАВАЯ ЗОНА — ОБЗОР"
     hint.position = Vector2(24, 50)
-    hint.add_theme_font_size_override("font_size", 15)
+    hint.add_theme_font_size_override("font_size", 14)
     hint.add_theme_color_override("font_color", Color(0.95, 0.93, 0.85))
     overlay.add_child(hint)
 
     status_label = Label.new()
-    status_label.text = ""
     status_label.position = Vector2(24, 82)
     status_label.add_theme_font_size_override("font_size", 17)
     status_label.add_theme_color_override("font_color", Color(1.0, 0.83, 0.48))
     overlay.add_child(status_label)
 
     joystick_base = _make_circle(overlay, 148.0, Color(0.06, 0.08, 0.08, 0.48))
-    joystick_knob = _make_circle(overlay, 66.0, Color(0.72, 0.62, 0.42, 0.78))
-
+    joystick_knob = _make_circle(overlay, 66.0, Color(0.72, 0.62, 0.42, 0.82))
     var move_label := Label.new()
-    move_label.text = "ДВИЖЕНИЕ"
+    move_label.text = "ХОДЬБА"
     move_label.add_theme_font_size_override("font_size", 12)
-    move_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
-    move_label.position = Vector2(77, 0)
-    move_label.size = Vector2(100, 24)
+    move_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.9))
+    move_label.position = Vector2(39, 62)
+    move_label.size = Vector2(80, 24)
     joystick_base.add_child(move_label)
 
-    var sprint := Button.new()
-    sprint.text = "БЕГ"
-    sprint.size = Vector2(112, 66)
-    sprint.add_theme_font_size_override("font_size", 20)
-    sprint.button_down.connect(func(): sprint_touch = true)
-    sprint.button_up.connect(func(): sprint_touch = false)
-    overlay.add_child(sprint)
+    sprint_button = _make_button("БЕГ", Vector2(112, 66), 20)
+    jump_button = _make_button("ПРЫЖОК", Vector2(112, 66), 17)
+    action_button = _make_button("ДЕЙСТВИЕ", Vector2(112, 54), 15)
+    for button in [sprint_button, jump_button, action_button]:
+        button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        overlay.add_child(button)
 
-    var jump := Button.new()
-    jump.text = "ПРЫЖОК"
-    jump.size = Vector2(112, 66)
-    jump.add_theme_font_size_override("font_size", 17)
-    jump.pressed.connect(_jump)
-    overlay.add_child(jump)
-
-    var action := Button.new()
-    action.text = "ДЕЙСТВИЕ"
-    action.size = Vector2(112, 54)
-    action.add_theme_font_size_override("font_size", 15)
-    action.pressed.connect(func(): status_label.text = "ПОКА НЕТ ДОСТУПНЫХ ПРЕДМЕТОВ")
-    overlay.add_child(action)
-
-    _layout_buttons(sprint, jump, action)
-
-func _layout_buttons(sprint: Button, jump: Button, action: Button) -> void:
-    var size := get_viewport().get_visible_rect().size
-    sprint.position = Vector2(size.x - 142.0, size.y - 92.0)
-    jump.position = Vector2(size.x - 272.0, size.y - 92.0)
-    action.position = Vector2(size.x - 142.0, size.y - 158.0)
+func _make_button(caption: String, button_size: Vector2, font_size: int) -> Button:
+    var button := Button.new()
+    button.text = caption
+    button.size = button_size
+    button.add_theme_font_size_override("font_size", font_size)
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color(0.10, 0.13, 0.13, 0.78)
+    normal.border_color = Color(0.83, 0.69, 0.43, 0.95)
+    normal.set_border_width_all(2)
+    normal.set_corner_radius_all(13)
+    button.add_theme_stylebox_override("normal", normal)
+    button.add_theme_stylebox_override("hover", normal)
+    button.add_theme_stylebox_override("pressed", normal)
+    return button
 
 func _layout_hud() -> void:
     if overlay == null:
@@ -118,40 +112,45 @@ func _layout_hud() -> void:
     var size := get_viewport().get_visible_rect().size
     joystick_base.position = Vector2(34.0, size.y - 190.0)
     joystick_center = joystick_base.position + Vector2(74.0, 74.0)
-    joystick_knob.position = joystick_center - Vector2(33.0, 33.0)
-    for child in overlay.get_children():
-        if child is Button:
-            if child.text == "БЕГ":
-                child.position = Vector2(size.x - 142.0, size.y - 92.0)
-            elif child.text == "ПРЫЖОК":
-                child.position = Vector2(size.x - 272.0, size.y - 92.0)
-            elif child.text == "ДЕЙСТВИЕ":
-                child.position = Vector2(size.x - 142.0, size.y - 158.0)
+    _reset_joystick()
+    if is_instance_valid(sprint_button):
+        sprint_button.position = Vector2(size.x - 142.0, size.y - 92.0)
+        jump_button.position = Vector2(size.x - 272.0, size.y - 92.0)
+        action_button.position = Vector2(size.x - 142.0, size.y - 158.0)
+
+func _button_at(pos: Vector2) -> String:
+    if sprint_button.get_global_rect().has_point(pos):
+        return "sprint"
+    if jump_button.get_global_rect().has_point(pos):
+        return "jump"
+    if action_button.get_global_rect().has_point(pos):
+        return "action"
+    return ""
 
 func _input(event: InputEvent) -> void:
     var screen_size := get_viewport().get_visible_rect().size
-    if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-        if event.position.x < screen_size.x * 0.45 and event.position.y > screen_size.y * 0.48:
-            joystick_touch = -2
-            _update_joystick(event.position)
-    elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-        if joystick_touch == -2:
-            _update_joystick(event.position)
-        else:
-            _look(event.relative)
-    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
-        if joystick_touch == -2:
-            joystick_touch = -1
-            joystick_vector = Vector2.ZERO
-            _reset_joystick()
-    elif event is InputEventScreenTouch:
+    if event is InputEventScreenTouch:
         if event.pressed:
+            var button_name := _button_at(event.position)
+            if button_name != "":
+                button_touch_ids[event.index] = button_name
+                if button_name == "sprint":
+                    sprint_touch_ids[event.index] = true
+                elif button_name == "jump":
+                    _jump()
+                elif button_name == "action":
+                    status_label.text = "ПОКА НЕТ ДОСТУПНЫХ ПРЕДМЕТОВ"
+                return
             if event.position.x < screen_size.x * 0.45 and event.position.y > screen_size.y * 0.42 and joystick_touch == -1:
                 joystick_touch = event.index
                 _update_joystick(event.position)
-            elif event.position.x >= screen_size.x * 0.45 and not _over_action_buttons(event.position, screen_size) and look_touch == -1:
+            elif event.position.x >= screen_size.x * 0.45 and look_touch == -1:
                 look_touch = event.index
         else:
+            if button_touch_ids.has(event.index):
+                if button_touch_ids[event.index] == "sprint":
+                    sprint_touch_ids.erase(event.index)
+                button_touch_ids.erase(event.index)
             if event.index == joystick_touch:
                 joystick_touch = -1
                 joystick_vector = Vector2.ZERO
@@ -163,9 +162,34 @@ func _input(event: InputEvent) -> void:
             _update_joystick(event.position)
         elif event.index == look_touch:
             _look(event.relative)
-
-func _over_action_buttons(pos: Vector2, screen_size: Vector2) -> bool:
-    return pos.x > screen_size.x - 300.0 and pos.y > screen_size.y - 185.0
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        if event.pressed:
+            if event.position.x < screen_size.x * 0.45 and event.position.y > screen_size.y * 0.42 and joystick_touch == -1:
+                joystick_touch = -2
+                _update_joystick(event.position)
+            else:
+                var button_name := _button_at(event.position)
+                if button_name == "sprint":
+                    sprint_touch_ids[-2] = true
+                elif button_name == "jump":
+                    _jump()
+                elif button_name == "action":
+                    status_label.text = "ПОКА НЕТ ДОСТУПНЫХ ПРЕДМЕТОВ"
+                else:
+                    look_touch = -2
+        else:
+            if joystick_touch == -2:
+                joystick_touch = -1
+                joystick_vector = Vector2.ZERO
+                _reset_joystick()
+            sprint_touch_ids.erase(-2)
+            if look_touch == -2:
+                look_touch = -1
+    elif event is InputEventMouseMotion:
+        if joystick_touch == -2 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+            _update_joystick(event.position)
+        elif look_touch == -2 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+            _look(event.relative)
 
 func _update_joystick(pos: Vector2) -> void:
     var delta := pos - joystick_center
@@ -189,7 +213,7 @@ func _physics_process(delta: float) -> void:
     var keys := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     var move_input := joystick_vector if joystick_touch != -1 else keys
     var direction := (transform.basis * Vector3(move_input.x, 0, move_input.y)).normalized()
-    var speed := run_speed if sprint_touch or Input.is_action_pressed("sprint") else walk_speed
+    var speed := run_speed if not sprint_touch_ids.is_empty() or Input.is_action_pressed("sprint") else walk_speed
     if direction.length() > 0.05:
         velocity.x = direction.x * speed
         velocity.z = direction.z * speed
