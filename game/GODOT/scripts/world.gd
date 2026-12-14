@@ -101,13 +101,44 @@ func _build_gate() -> void:
     _box(self, Vector3(13.0, 0.06, 0.2), Vector3(0, 9.0, -42.0), _mat(Color(0.8, 0.08, 0.04)), false)
 
 func _build_gas_station() -> void:
-    _box(self, Vector3(22, 0.35, 17), Vector3(24, 0.0, -70), concrete_mat, false)
-    _box(self, Vector3(20, 0.8, 15), Vector3(24, 4.0, -76), wall_mat, true)
-    _box(self, Vector3(23, 0.7, 18), Vector3(24, 8.1, -76), rust_mat, false)
-    _box(self, Vector3(8, 4.2, 0.25), Vector3(24, 4.2, -68.35), _mat(Color(0.11, 0.16, 0.16)), false)
+    # Wide concrete forecourt and layered station building.
+    _box(self, Vector3(34, 0.38, 29), Vector3(24, -0.02, -69), concrete_mat, true)
+    _box(self, Vector3(20, 7.2, 15), Vector3(24, 3.8, -79), wall_mat, true)
+    _box(self, Vector3(22, 0.45, 16.5), Vector3(24, 7.55, -79), metal_mat, false)
+    # Front entrance and shop windows.
+    _box(self, Vector3(3.0, 3.7, 0.18), Vector3(24, 2.05, -71.38), metal_mat, false)
+    _box(self, Vector3(2.35, 3.0, 0.12), Vector3(24, 2.0, -71.25), glass_mat, false)
+    for x in [18.0, 30.0]:
+        _box(self, Vector3(5.0, 2.7, 0.16), Vector3(x, 4.15, -71.35), glass_mat, false)
+        _box(self, Vector3(5.25, 0.16, 0.22), Vector3(x, 5.58, -71.25), metal_mat, false)
+        _box(self, Vector3(0.16, 2.85, 0.22), Vector3(x - 2.58, 4.15, -71.25), metal_mat, false)
+        _box(self, Vector3(0.16, 2.85, 0.22), Vector3(x + 2.58, 4.15, -71.25), metal_mat, false)
+    _box(self, Vector3(13.0, 0.85, 0.28), Vector3(24, 6.35, -71.25), sign_mat, false)
+    _box(self, Vector3(11.0, 0.12, 0.08), Vector3(24, 6.38, -71.05), _mat(Color(1.0, 0.83, 0.54), 0.4), false)
+    # Large canopy and four steel supports.
+    _box(self, Vector3(31, 0.65, 14), Vector3(24, 6.5, -55), sign_mat, false)
+    _box(self, Vector3(30, 0.18, 13), Vector3(24, 6.12, -55), metal_mat, false)
+    for x in [11.0, 37.0]:
+        for z in [-60.0, -50.0]:
+            _box(self, Vector3(0.55, 6.0, 0.55), Vector3(x, 3.0, z), metal_mat, true)
+            _box(self, Vector3(0.8, 0.22, 0.8), Vector3(x, 5.8, z), sign_mat, false)
+    # Three complete fuel pumps with displays and hoses.
     for x in [17.0, 24.0, 31.0]:
-        _box(self, Vector3(1.2, 3.0, 1.2), Vector3(x, 1.6, -60), _mat(Color(0.72, 0.66, 0.48)), true)
-        _box(self, Vector3(1.4, 0.25, 1.4), Vector3(x, 3.2, -60), _mat(Color(0.72, 0.08, 0.04)), false)
+        _box(self, Vector3(2.0, 0.28, 1.8), Vector3(x, 0.32, -55), metal_mat, true)
+        _box(self, Vector3(1.35, 2.7, 1.0), Vector3(x, 1.78, -55), _mat(Color(0.72, 0.69, 0.59), 0.5, 0.25), true)
+        _box(self, Vector3(0.92, 0.62, 0.08), Vector3(x, 2.35, -54.47), glass_mat, false)
+        _box(self, Vector3(0.72, 0.12, 0.09), Vector3(x, 1.78, -54.45), sign_mat, false)
+        _box(self, Vector3(0.12, 1.25, 0.12), Vector3(x + 0.76, 1.65, -55.0), metal_mat, false)
+        _box(self, Vector3(0.12, 0.65, 0.12), Vector3(x + 0.76, 1.15, -54.4), _mat(Color(0.035, 0.035, 0.03)), false)
+    # Exterior warm lamps.
+    for x in [15.0, 33.0]:
+        var lamp := OmniLight3D.new()
+        lamp.position = Vector3(x, 5.7, -68.5)
+        lamp.light_color = Color(1.0, 0.72, 0.42)
+        lamp.light_energy = 0.7
+        lamp.omni_range = 9.0
+        add_child(lamp)
+        _box(self, Vector3(0.9, 0.16, 0.45), Vector3(x, 5.65, -68.5), _mat(Color(1.0, 0.78, 0.48), 0.3), false)
 
 func _build_house() -> void:
     _box(self, Vector3(15, 6, 12), Vector3(-27, 3, -68), wall_mat, true)
