@@ -139,7 +139,7 @@ func _input(event: InputEvent) -> void:
                 elif button_name == "jump":
                     _jump()
                 elif button_name == "action":
-                    status_label.text = "ПОКА НЕТ ДОСТУПНЫХ ПРЕДМЕТОВ"
+                    _try_vehicle_interaction()
                 return
             if event.position.x < screen_size.x * 0.45 and event.position.y > screen_size.y * 0.42 and joystick_touch == -1:
                 joystick_touch = event.index
@@ -190,6 +190,20 @@ func _input(event: InputEvent) -> void:
             _update_joystick(event.position)
         elif look_touch == -2 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
             _look(event.relative)
+
+func _try_vehicle_interaction() -> void:
+    var nearest: Node = null
+    var nearest_distance := 5.0
+    for candidate in get_tree().get_nodes_in_group("drivable_vehicle"):
+        var distance := global_position.distance_to(candidate.global_position)
+        if distance < nearest_distance:
+            nearest = candidate
+            nearest_distance = distance
+    if nearest != null and nearest.has_method("enter_vehicle"):
+        nearest.enter_vehicle(self)
+        status_label.text = "ВЫ ЗА РУЛЁМ"
+    else:
+        status_label.text = "ПОДОЙДИТЕ БЛИЖЕ К МАШИНЕ"
 
 func _update_joystick(pos: Vector2) -> void:
     var delta := pos - joystick_center
