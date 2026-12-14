@@ -189,7 +189,7 @@ func _build_house(origin: Vector3) -> void:
     # Roof slabs, weathered trim and open entrance.
     _box(house, Vector3(8.2, 0.35, 14), Vector3(-3.7, 6.0, -5), rust_mat)
     _box(house, Vector3(8.2, 0.35, 14), Vector3(3.7, 6.0, -5), rust_mat)
-    _box(house, Vector3(3.0, 3.5, 0.18), Vector3(1.65, 2.0, 1.28), wood_mat)
+    _box(house, Vector3(0.18, 3.5, 2.1), Vector3(1.72, 2.0, 0.0), wood_mat)
     _box(house, Vector3(3.2, 0.18, 0.2), Vector3(0, 5.95, 1.2), metal_mat)
     # Interior floor, partition and furniture silhouettes.
     _box(house, Vector3(14.2, 0.16, 11.2), Vector3(0, 0.32, -5), concrete_mat, true)
