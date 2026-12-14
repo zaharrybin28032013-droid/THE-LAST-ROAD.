@@ -62,12 +62,12 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, solid
     return holder
 
 func _build_landscape() -> void:
-    _box(self, Vector3(700, 1, 700), Vector3(0, -0.65, -120), ground_mat, true)
+    _box(self, Vector3(1200, 1, 1400), Vector3(0, -0.65, -480), ground_mat, true)
     var rng := RandomNumberGenerator.new()
     rng.seed = 73421
     for i in range(420):
-        var x := rng.randf_range(-220.0, 220.0)
-        var z := rng.randf_range(-430.0, 180.0)
+        var x := rng.randf_range(-410.0, 410.0)
+        var z := rng.randf_range(-1180.0, 180.0)
         if absf(x) < 14.0:
             continue
         var tuft := MeshInstance3D.new()
@@ -84,10 +84,10 @@ func _build_landscape() -> void:
         _box(self, Vector3(2.2, 1.2, 2.2), Vector3(x, 0.3, -95.0 - float(i % 3) * 18.0), _mat(Color(0.31, 0.29, 0.22)))
 
 func _build_road() -> void:
-    _box(self, Vector3(13, 0.18, 620), Vector3(0, -0.02, -135), road_mat)
-    _box(self, Vector3(0.22, 0.03, 620), Vector3(-6.0, 0.09, -135), _mat(Color(0.78, 0.68, 0.43)))
+    _box(self, Vector3(13, 0.18, 1250), Vector3(0, -0.02, -445), road_mat)
+    _box(self, Vector3(0.22, 0.03, 1250), Vector3(-6.0, 0.09, -135), _mat(Color(0.78, 0.68, 0.43)))
     _box(self, Vector3(0.22, 0.03, 620), Vector3(6.0, 0.09, -135), _mat(Color(0.78, 0.68, 0.43)))
-    for z in range(-430, 180, 18):
+    for z in range(-1070, 180, 18):
         _box(self, Vector3(0.18, 0.025, 7.0), Vector3(0, 0.09, float(z)), _mat(Color(0.82, 0.78, 0.63)))
 
 func _build_gate() -> void:
@@ -105,20 +105,20 @@ func _build_gate() -> void:
 func _spawn_random_locations() -> void:
     var rng := RandomNumberGenerator.new()
     rng.randomize()
-    var station_slots := [-155.0, -265.0, -365.0]
-    var house_slots := [-125.0, -215.0, -315.0, -405.0]
+    var station_slots := [-330.0, -780.0, -1050.0]
+    var house_slots := [-190.0, -410.0, -630.0, -850.0, -1070.0]
     # One roadside fuel stop and two houses per run, at shuffled road intervals.
     var station_z: float = station_slots[rng.randi_range(0, station_slots.size() - 1)]
     var station_side: float = -1.0 if rng.randf() < 0.5 else 1.0
     _build_gas_station(Vector3(station_side * 23.0, 0.0, station_z))
     var chosen: Array = []
-    while chosen.size() < 2:
+    while chosen.size() < 3:
         var idx := rng.randi_range(0, house_slots.size() - 1)
-        if not chosen.has(idx) and absf(house_slots[idx] - station_z) > 35.0:
+        if not chosen.has(idx) and absf(house_slots[idx] - station_z) > 75.0:
             chosen.append(idx)
     for idx in chosen:
         var side: float = -1.0 if rng.randf() < 0.5 else 1.0
-        _build_house(Vector3(side * rng.randf_range(19.0, 25.0), 0.0, house_slots[idx]))
+        _build_house(Vector3(side * rng.randf_range(25.0, 34.0), 0.0, house_slots[idx]), int(rng.randi_range(0, 2)))
 
 func _build_gas_station(origin: Vector3) -> void:
     var site := Node3D.new()
@@ -175,49 +175,64 @@ func _build_gas_station(origin: Vector3) -> void:
     _box(site, Vector3(12.0, 0.5, 0.6), Vector3(0, 8.0, 21.3), sign_mat)
     _box(site, Vector3(10.0, 0.12, 0.08), Vector3(0, 8.02, 21.0), _mat(Color(1.0, 0.83, 0.54), 0.4))
 
-func _build_house(origin: Vector3) -> void:
+func _build_house(origin: Vector3, variant: int) -> void:
     var house := Node3D.new()
+    var wall_colors := [Color(0.60, 0.48, 0.34), Color(0.43, 0.48, 0.43), Color(0.58, 0.40, 0.32)]
+    var roof_colors := [Color(0.25, 0.18, 0.13), Color(0.19, 0.24, 0.24), Color(0.34, 0.22, 0.16)]
+    var interior_colors := [Color(0.28, 0.20, 0.13), Color(0.20, 0.23, 0.20), Color(0.31, 0.25, 0.19)]
+    var house_wall := _mat(wall_colors[variant], 0.94)
+    var house_roof := _mat(roof_colors[variant], 0.82, 0.12)
+    var house_wood := _mat(interior_colors[variant], 0.9)
+    var house_glass := _mat([Color(0.08, 0.15, 0.17), Color(0.12, 0.16, 0.12), Color(0.18, 0.11, 0.08)][variant], 0.25, 0.2)
     house.position = origin
     add_child(house)
     # A small abandoned roadside house, built around an accessible doorway.
     _box(house, Vector3(15, 0.3, 12), Vector3(0, 0.15, -5), concrete_mat, true)
-    _box(house, Vector3(15, 5.8, 0.5), Vector3(0, 3.0, -11), wall_mat, true)
-    _box(house, Vector3(0.5, 5.8, 12), Vector3(-7.25, 3.0, -5), wall_mat, true)
-    _box(house, Vector3(0.5, 5.8, 12), Vector3(7.25, 3.0, -5), wall_mat, true)
-    _box(house, Vector3(5.6, 5.8, 0.5), Vector3(-4.7, 3.0, 1), wall_mat, true)
-    _box(house, Vector3(5.6, 5.8, 0.5), Vector3(4.7, 3.0, 1), wall_mat, true)
-    _box(house, Vector3(2.8, 2.0, 0.5), Vector3(0, 4.9, 1), wall_mat, true)
+    _box(house, Vector3(15, 5.8, 0.5), Vector3(0, 3.0, -11), house_wall, true)
+    _box(house, Vector3(0.5, 5.8, 12), Vector3(-7.25, 3.0, -5), house_wall, true)
+    _box(house, Vector3(0.5, 5.8, 12), Vector3(7.25, 3.0, -5), house_wall, true)
+    _box(house, Vector3(5.6, 5.8, 0.5), Vector3(-4.7, 3.0, 1), house_wall, true)
+    _box(house, Vector3(5.6, 5.8, 0.5), Vector3(4.7, 3.0, 1), house_wall, true)
+    _box(house, Vector3(2.8, 2.0, 0.5), Vector3(0, 4.9, 1), house_wall, true)
     # Roof slabs, weathered trim and open entrance.
-    _box(house, Vector3(8.2, 0.35, 14), Vector3(-3.7, 6.0, -5), rust_mat)
-    _box(house, Vector3(8.2, 0.35, 14), Vector3(3.7, 6.0, -5), rust_mat)
-    var house_door := _box(house, Vector3(2.1, 3.5, 0.18), Vector3(-1.9, 1.9, 1.0), wood_mat)
+    _box(house, Vector3(8.2, 0.35, 14), Vector3(-3.7, 6.0, -5), house_roof)
+    _box(house, Vector3(8.2, 0.35, 14), Vector3(3.7, 6.0, -5), house_roof)
+    var house_door := _box(house, Vector3(2.1, 3.5, 0.18), Vector3(-1.9, 1.9, 1.0), house_wood)
     house_door.rotation.y = PI * 0.5
     _box(house, Vector3(3.2, 0.18, 0.2), Vector3(0, 5.95, 1.2), metal_mat)
     # Interior floor, partition and furniture silhouettes.
     _box(house, Vector3(14.2, 0.16, 11.2), Vector3(0, 0.32, -5), concrete_mat, true)
-    _box(house, Vector3(0.18, 2.8, 5.0), Vector3(-2.2, 1.8, -7.5), wood_mat)
-    _box(house, Vector3(3.6, 0.65, 1.6), Vector3(3.0, 0.7, -8.0), wood_mat, true)
+    _box(house, Vector3(0.18, 2.8, 5.0), Vector3(-2.2, 1.8, -7.5), house_wood)
+    _box(house, Vector3(3.6, 0.65, 1.6), Vector3(3.0, 0.7, -8.0), house_wood, true)
     # A more complete abandoned home interior: sleeping area, kitchen and storage.
-    _box(house, Vector3(3.4, 0.42, 2.1), Vector3(-4.6, 0.48, -8.4), wood_mat, true)
+    _box(house, Vector3(3.4, 0.42, 2.1), Vector3(-4.6, 0.48, -8.4), house_wood, true)
     _box(house, Vector3(3.0, 0.18, 1.8), Vector3(-4.6, 0.78, -8.4), _mat(Color(0.38, 0.31, 0.23)))
-    _box(house, Vector3(0.18, 1.2, 1.8), Vector3(-6.0, 1.05, -8.4), wood_mat, true)
-    _box(house, Vector3(2.8, 1.25, 0.75), Vector3(4.8, 0.9, -4.0), wood_mat, true)
+    _box(house, Vector3(0.18, 1.2, 1.8), Vector3(-6.0, 1.05, -8.4), house_wood, true)
+    _box(house, Vector3(2.8, 1.25, 0.75), Vector3(4.8, 0.9, -4.0), house_wood, true)
     _box(house, Vector3(2.9, 0.12, 0.82), Vector3(4.8, 1.58, -4.0), metal_mat)
+    # Furniture layout differs between the three abandoned house types.
+    if variant == 1:
+        _box(house, Vector3(3.2, 0.75, 1.1), Vector3(4.5, 0.65, -7.2), house_wood, true)
+        _box(house, Vector3(1.2, 1.8, 0.9), Vector3(-5.0, 1.0, -4.0), house_roof, true)
+    elif variant == 2:
+        _box(house, Vector3(3.8, 0.8, 1.0), Vector3(4.4, 0.7, -7.0), house_wood, true)
+        _box(house, Vector3(1.4, 1.5, 0.7), Vector3(-5.0, 0.9, -4.0), metal_mat, true)
+        _box(house, Vector3(2.0, 0.18, 1.2), Vector3(0.0, 0.55, -3.2), house_roof)
     # Dining table and two chairs.
-    _box(house, Vector3(2.2, 0.14, 1.35), Vector3(0.0, 1.15, -3.4), wood_mat, true)
+    _box(house, Vector3(2.2, 0.14, 1.35), Vector3(0.0, 1.15, -3.4), house_wood, true)
     for x in [-1.25, 1.25]:
-        _box(house, Vector3(0.65, 0.16, 0.65), Vector3(x, 0.62, -3.4), wood_mat, true)
-        _box(house, Vector3(0.65, 0.9, 0.14), Vector3(x, 1.05, -3.7), wood_mat, true)
+        _box(house, Vector3(0.65, 0.16, 0.65), Vector3(x, 0.62, -3.4), house_wood, true)
+        _box(house, Vector3(0.65, 0.9, 0.14), Vector3(x, 1.05, -3.7), house_wood, true)
     # Kitchen counter, sink and upper cupboards.
-    _box(house, Vector3(4.6, 0.95, 0.8), Vector3(0.0, 0.85, -10.0), wood_mat, true)
+    _box(house, Vector3(4.6, 0.95, 0.8), Vector3(0.0, 0.85, -10.0), house_wood, true)
     _box(house, Vector3(1.0, 0.12, 0.62), Vector3(-1.1, 1.38, -10.0), metal_mat)
-    _box(house, Vector3(1.4, 1.15, 0.55), Vector3(2.0, 3.4, -10.15), wood_mat, true)
-    _box(house, Vector3(1.4, 1.15, 0.55), Vector3(4.0, 3.4, -10.15), wood_mat, true)
+    _box(house, Vector3(1.4, 1.15, 0.55), Vector3(2.0, 3.4, -10.15), house_wood, true)
+    _box(house, Vector3(1.4, 1.15, 0.55), Vector3(4.0, 3.4, -10.15), house_wood, true)
     # Rug and scattered storage boxes add depth without blocking the entrance.
     _box(house, Vector3(4.2, 0.035, 2.6), Vector3(0.0, 0.43, -6.1), _mat(Color(0.27, 0.20, 0.15)))
-    _box(house, Vector3(0.9, 0.75, 0.9), Vector3(-5.6, 0.7, -3.0), rust_mat, true)
+    _box(house, Vector3(0.9, 0.75, 0.9), Vector3(-5.6, 0.7, -3.0), house_roof, true)
     for x in [-4.7, 4.7]:
-        _box(house, Vector3(2.5, 1.8, 0.16), Vector3(x, 3.6, 1.28), glass_mat)
+        _box(house, Vector3(2.5, 1.8, 0.16), Vector3(x, 3.6, 1.28), house_glass)
         _box(house, Vector3(2.7, 0.14, 0.2), Vector3(x, 4.55, 1.25), metal_mat)
     for x in [-4.5, 4.5]:
         var lamp := OmniLight3D.new()
@@ -270,6 +285,9 @@ func _build_drivable_car() -> void:
     _car_box(car, Vector3(2.12, 0.18, 1.9), Vector3(0, 1.78, 0.10), body_mat)
     _car_box(car, Vector3(2.0, 0.14, 1.75), Vector3(0, 2.36, 0.10), dark_mat)
 
+    # Large sloped front windscreen, rear glass and slim pillars.
+    var windshield := _car_box(car, Vector3(1.82, 0.78, 0.07), Vector3(0, 1.99, -0.78), glass)
+    windshield.rotation.x = -0.22
     # Window glass and slim pillars leave the cabin open and readable.
     _car_box(car, Vector3(1.72, 0.72, 0.055), Vector3(0, 1.94, -0.79), glass)
     _car_box(car, Vector3(1.72, 0.64, 0.055), Vector3(0, 1.91, 0.99), glass)
@@ -280,6 +298,12 @@ func _build_drivable_car() -> void:
         _car_box(car, Vector3(0.055, 0.60, 1.40), Vector3(x, 1.98, 0.10), glass)
         _car_box(car, Vector3(0.13, 0.16, 1.75), Vector3(x, 2.36, 0.10), dark_mat)
 
+    # Door seams, side steps and mirrors make the body read as a complete SUV.
+    for side in [-1.0, 1.0]:
+        _car_box(car, Vector3(0.055, 0.62, 1.25), Vector3(side * 1.075, 1.15, 0.10), dark_mat)
+        _car_box(car, Vector3(0.16, 0.16, 1.45), Vector3(side * 1.18, 0.58, 0.10), chrome_mat)
+        _car_box(car, Vector3(0.34, 0.24, 0.38), Vector3(side * 1.32, 1.94, -0.38), dark_mat)
+        _car_box(car, Vector3(0.26, 0.18, 0.30), Vector3(side * 1.32, 2.02, -0.38), glass)
     # Bumpers, grille, mirrors and lights.
     _car_box(car, Vector3(1.28, 0.32, 0.08), Vector3(0, 1.05, -2.12), dark_mat)
     _car_box(car, Vector3(2.0, 0.12, 0.16), Vector3(0, 0.70, -2.15), chrome_mat)
@@ -289,7 +313,10 @@ func _build_drivable_car() -> void:
         _car_box(car, Vector3(0.40, 0.28, 0.10), Vector3(x, 1.36, 1.93), red_lamp)
         _car_box(car, Vector3(0.20, 0.16, 0.28), Vector3(x * 1.18, 1.93, -0.36), dark_mat)
 
-    # Detailed cabin: two separate seats, headrests, center console and dashboard.
+    # Detailed cabin: separate seats, headrests, center console and dashboard.
+    _car_box(car, Vector3(1.95, 0.12, 0.12), Vector3(0, 1.93, -1.06), dark_mat)
+    _car_box(car, Vector3(0.28, 0.20, 0.28), Vector3(-0.82, 1.50, -0.98), chrome_mat)
+    _car_box(car, Vector3(0.28, 0.20, 0.28), Vector3(0.82, 1.50, -0.98), chrome_mat)
     for x in [-0.48, 0.48]:
         _car_box(car, Vector3(0.68, 0.16, 0.72), Vector3(x, 1.22, 0.55), leather)
         _car_box(car, Vector3(0.68, 0.78, 0.16), Vector3(x, 1.65, 0.88), leather)
