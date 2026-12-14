@@ -246,64 +246,90 @@ func _build_drivable_car() -> void:
     car.add_to_group("drivable_vehicle")
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
-    shape.size = Vector3(4.8, 1.35, 2.35)
+    shape.size = Vector3(4.5, 1.55, 2.15)
     collision.shape = shape
     collision.position = Vector3(0, 1.0, 0)
     car.add_child(collision)
     add_child(car)
-    var body_mat := _mat(Color(0.18, 0.22, 0.20), 0.48, 0.42)
-    var trim_mat := _mat(Color(0.035, 0.045, 0.045), 0.34, 0.55)
-    var lamp_mat := _mat(Color(1.0, 0.78, 0.48), 0.22, 0.1)
-    var seat_mat := _mat(Color(0.12, 0.105, 0.085), 0.9)
-    _car_box(car, Vector3(4.8, 0.82, 2.35), Vector3(0, 1.0, 0), body_mat)
-    _car_box(car, Vector3(2.65, 1.05, 2.12), Vector3(0, 1.92, 0.28), body_mat)
-    _car_box(car, Vector3(2.42, 0.78, 1.96), Vector3(0, 1.96, 0.24), glass_mat)
-    _car_box(car, Vector3(4.65, 0.13, 2.28), Vector3(0, 1.46, 0), trim_mat)
-    _car_box(car, Vector3(2.8, 0.12, 1.95), Vector3(0, 2.52, 0.28), trim_mat)
-    # Front grille, bumper, headlights and rear lights.
-    _car_box(car, Vector3(2.2, 0.55, 0.12), Vector3(0, 0.95, -1.22), trim_mat)
-    _car_box(car, Vector3(2.7, 0.18, 0.18), Vector3(0, 0.55, -1.25), metal_mat)
-    for x in [-1.72, 1.72]:
-        _car_box(car, Vector3(0.58, 0.38, 0.12), Vector3(x, 1.38, -1.22), lamp_mat)
-        _car_box(car, Vector3(0.48, 0.35, 0.12), Vector3(x, 1.32, 1.22), sign_mat)
-        _car_box(car, Vector3(0.13, 0.65, 0.13), Vector3(x, 1.45, 0.28), trim_mat)
-        _car_box(car, Vector3(0.13, 0.65, 0.13), Vector3(x, 1.45, -0.68), trim_mat)
-    # Cabin seats, dashboard and steering wheel.
-    _car_box(car, Vector3(2.1, 0.16, 0.75), Vector3(0, 1.18, 0.68), seat_mat)
-    _car_box(car, Vector3(2.1, 0.78, 0.18), Vector3(0, 1.62, 0.98), seat_mat)
-    _car_box(car, Vector3(2.25, 0.28, 0.55), Vector3(0, 1.72, -0.72), trim_mat)
+
+    var body_mat := _mat(Color(0.20, 0.25, 0.23), 0.34, 0.62)
+    var dark_mat := _mat(Color(0.025, 0.032, 0.031), 0.42, 0.35)
+    var chrome_mat := _mat(Color(0.58, 0.60, 0.55), 0.24, 0.82)
+    var glass := _mat(Color(0.10, 0.19, 0.22, 0.34), 0.12, 0.28)
+    glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+    var lamp := _mat(Color(1.0, 0.82, 0.58), 0.2, 0.08)
+    var red_lamp := _mat(Color(0.72, 0.035, 0.018), 0.25, 0.1)
+    var leather := _mat(Color(0.105, 0.075, 0.052), 0.82)
+    var dash_mat := _mat(Color(0.055, 0.065, 0.061), 0.7)
+
+    # Proportioned SUV body: long hood, raised cabin and clear wheel arches.
+    _car_box(car, Vector3(4.45, 0.62, 2.12), Vector3(0, 0.91, 0), body_mat)
+    _car_box(car, Vector3(1.9, 0.43, 1.12), Vector3(0, 1.28, -1.35), body_mat)
+    _car_box(car, Vector3(1.82, 0.34, 0.88), Vector3(0, 1.27, 1.38), body_mat)
+    _car_box(car, Vector3(2.12, 0.18, 1.9), Vector3(0, 1.78, 0.10), body_mat)
+    _car_box(car, Vector3(2.0, 0.14, 1.75), Vector3(0, 2.36, 0.10), dark_mat)
+
+    # Window glass and slim pillars leave the cabin open and readable.
+    _car_box(car, Vector3(1.72, 0.72, 0.055), Vector3(0, 1.94, -0.79), glass)
+    _car_box(car, Vector3(1.72, 0.64, 0.055), Vector3(0, 1.91, 0.99), glass)
+    for x in [-1.02, 1.02]:
+        for z in [-0.76, 0.90]:
+            var pillar := _car_box(car, Vector3(0.10, 0.95, 0.12), Vector3(x, 1.92, z), dark_mat)
+            pillar.rotation.x = -0.10
+        _car_box(car, Vector3(0.055, 0.60, 1.40), Vector3(x, 1.98, 0.10), glass)
+        _car_box(car, Vector3(0.13, 0.16, 1.75), Vector3(x, 2.36, 0.10), dark_mat)
+
+    # Bumpers, grille, mirrors and lights.
+    _car_box(car, Vector3(1.28, 0.32, 0.08), Vector3(0, 1.05, -2.12), dark_mat)
+    _car_box(car, Vector3(2.0, 0.12, 0.16), Vector3(0, 0.70, -2.15), chrome_mat)
+    _car_box(car, Vector3(1.45, 0.12, 0.16), Vector3(0, 0.70, 2.15), chrome_mat)
+    for x in [-1.55, 1.55]:
+        _car_box(car, Vector3(0.48, 0.28, 0.10), Vector3(x, 1.40, -1.93), lamp)
+        _car_box(car, Vector3(0.40, 0.28, 0.10), Vector3(x, 1.36, 1.93), red_lamp)
+        _car_box(car, Vector3(0.20, 0.16, 0.28), Vector3(x * 1.18, 1.93, -0.36), dark_mat)
+
+    # Detailed cabin: two separate seats, headrests, center console and dashboard.
+    for x in [-0.48, 0.48]:
+        _car_box(car, Vector3(0.68, 0.16, 0.72), Vector3(x, 1.22, 0.55), leather)
+        _car_box(car, Vector3(0.68, 0.78, 0.16), Vector3(x, 1.65, 0.88), leather)
+        _car_box(car, Vector3(0.38, 0.34, 0.14), Vector3(x, 2.12, 0.91), leather)
+    _car_box(car, Vector3(1.95, 0.26, 0.52), Vector3(0, 1.62, -0.72), dash_mat)
+    _car_box(car, Vector3(0.64, 0.22, 0.07), Vector3(-0.48, 1.78, -0.99), glass)
+    _car_box(car, Vector3(0.52, 0.10, 0.36), Vector3(0.20, 1.42, -0.12), dark_mat)
     var steering := MeshInstance3D.new()
     var steering_mesh := TorusMesh.new()
-    steering_mesh.inner_radius = 0.28
-    steering_mesh.outer_radius = 0.34
+    steering_mesh.inner_radius = 0.25
+    steering_mesh.outer_radius = 0.31
     steering.mesh = steering_mesh
-    steering.position = Vector3(-0.62, 1.76, -0.28)
-    steering.rotation.x = PI * 0.5
-    steering.material_override = metal_mat
+    steering.position = Vector3(-0.53, 1.54, -0.36)
+    steering.material_override = chrome_mat
     car.add_child(steering)
-    # Four wheels with visible hubs; the vehicle script rotates them while driving.
-    for x in [-1.62, 1.62]:
-        for z in [-0.82, 0.82]:
+    _car_box(car, Vector3(0.10, 0.10, 0.10), Vector3(-0.53, 1.54, -0.36), dark_mat)
+
+    # Four properly sized tires with metallic hubs.
+    for x in [-1.52, 1.52]:
+        for z in [-1.28, 1.28]:
             var wheel := MeshInstance3D.new()
             wheel.name = "Wheel_%s_%s" % [str(x), str(z)]
             var wheel_mesh := CylinderMesh.new()
-            wheel_mesh.top_radius = 0.55
-            wheel_mesh.bottom_radius = 0.55
-            wheel_mesh.height = 0.38
+            wheel_mesh.top_radius = 0.52
+            wheel_mesh.bottom_radius = 0.52
+            wheel_mesh.height = 0.34
             wheel.mesh = wheel_mesh
             wheel.rotation.z = PI * 0.5
-            wheel.position = Vector3(x, 0.62, z)
+            wheel.position = Vector3(x, 0.57, z)
             wheel.material_override = tire_mat
             car.add_child(wheel)
             var hub := MeshInstance3D.new()
             var hub_mesh := CylinderMesh.new()
-            hub_mesh.top_radius = 0.23
-            hub_mesh.bottom_radius = 0.23
-            hub_mesh.height = 0.4
+            hub_mesh.top_radius = 0.25
+            hub_mesh.bottom_radius = 0.25
+            hub_mesh.height = 0.36
             hub.mesh = hub_mesh
             hub.rotation.z = PI * 0.5
-            hub.position = Vector3(x, 0.62, z + (0.22 if z > 0 else -0.22))
-            hub.material_override = metal_mat
+            hub.position = Vector3(x + signf(x) * 0.19, 0.57, z)
+            hub.material_override = chrome_mat
             car.add_child(hub)
 
 func _build_sky_and_lighting() -> void:
