@@ -14,6 +14,7 @@ var left_pressed := false
 var right_pressed := false
 var look_touch := -1
 var look_mouse := false
+var touch_actions: Dictionary = {}
 var look_yaw := 0.0
 var look_pitch := 0.0
 var camera: Camera3D
@@ -57,12 +58,13 @@ func _build_controls() -> void:
     speed_label.add_theme_font_size_override("font_size", 21)
     speed_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.62))
     controls.add_child(speed_label)
-    left_button = _make_button("◀", Vector2(76, 76))
-    right_button = _make_button("▶", Vector2(76, 76))
-    gas_button = _make_button("ГАЗ", Vector2(112, 76))
-    reverse_button = _make_button("ТОРМОЗ / НАЗАД", Vector2(142, 76))
+    left_button = _make_button("◀", Vector2(104, 100))
+    right_button = _make_button("▶", Vector2(104, 100))
+    gas_button = _make_button("ГАЗ", Vector2(128, 100))
+    reverse_button = _make_button("ТОРМОЗ\n/ НАЗАД", Vector2(136, 100))
     exit_button = _make_button("ВЫЛЕЗТИ", Vector2(124, 56))
     for b in [left_button, right_button, gas_button, reverse_button, exit_button]:
+        b.mouse_filter = Control.MOUSE_FILTER_IGNORE
         controls.add_child(b)
     left_button.button_down.connect(func(): left_pressed = true)
     left_button.button_up.connect(func(): left_pressed = false)
@@ -94,37 +96,76 @@ func _layout_controls() -> void:
     if controls == null:
         return
     var s := get_viewport().get_visible_rect().size
-    left_button.position = Vector2(28, s.y - 108)
-    right_button.position = Vector2(116, s.y - 108)
-    gas_button.position = Vector2(s.x - 132, s.y - 108)
-    reverse_button.position = Vector2(s.x - 286, s.y - 108)
+    left_button.position = Vector2(24, s.y - 124)
+    right_button.position = Vector2(136, s.y - 124)
+    gas_button.position = Vector2(s.x - 144, s.y - 124)
+    reverse_button.position = Vector2(s.x - 292, s.y - 124)
     exit_button.position = Vector2(s.x - 150, 22)
 
 func _input(event: InputEvent) -> void:
     if driver == null:
         return
-    var p := Vector2.ZERO
+    var screen_size := get_viewport().get_visible_rect().size
     if event is InputEventScreenTouch:
-        p = event.position
         if event.pressed:
-            if _over_vehicle_button(p):
+            var action := _vehicle_button_at(event.position)
+            if action != "":
+                touch_actions[event.index] = action
+                _set_vehicle_action(action, true)
                 return
-            if p.x > get_viewport().get_visible_rect().size.x * 0.38 and p.y < get_viewport().get_visible_rect().size.y - 125 and look_touch == -1:
+            if event.position.x > screen_size.x * 0.38 and event.position.y < screen_size.y - 132 and look_touch == -1:
                 look_touch = event.index
-        elif event.index == look_touch:
-            look_touch = -1
+        else:
+            if touch_actions.has(event.index):
+                _set_vehicle_action(String(touch_actions[event.index]), false)
+                touch_actions.erase(event.index)
+            if event.index == look_touch:
+                look_touch = -1
     elif event is InputEventScreenDrag:
         if event.index == look_touch:
             _look_camera(event.relative)
     elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
         if event.pressed:
-            p = event.position
-            if not _over_vehicle_button(p) and p.x > get_viewport().get_visible_rect().size.x * 0.38:
+            var action := _vehicle_button_at(event.position)
+            if action != "":
+                _set_vehicle_action(action, true)
+            elif event.position.x > screen_size.x * 0.38:
                 look_mouse = true
         else:
+            gas_pressed = false
+            reverse_pressed = false
+            left_pressed = false
+            right_pressed = false
             look_mouse = false
     elif event is InputEventMouseMotion and look_mouse:
         _look_camera(event.relative)
+
+func _vehicle_button_at(p: Vector2) -> String:
+    if left_button.get_global_rect().has_point(p):
+        return "left"
+    if right_button.get_global_rect().has_point(p):
+        return "right"
+    if gas_button.get_global_rect().has_point(p):
+        return "gas"
+    if reverse_button.get_global_rect().has_point(p):
+        return "reverse"
+    if exit_button.get_global_rect().has_point(p):
+        return "exit"
+    return ""
+
+func _set_vehicle_action(action: String, pressed: bool) -> void:
+    match action:
+        "left":
+            left_pressed = pressed
+        "right":
+            right_pressed = pressed
+        "gas":
+            gas_pressed = pressed
+        "reverse":
+            reverse_pressed = pressed
+        "exit":
+            if pressed:
+                exit_vehicle()
 
 func _over_vehicle_button(p: Vector2) -> bool:
     for b in [left_button, right_button, gas_button, reverse_button, exit_button]:
@@ -178,6 +219,7 @@ func exit_vehicle() -> void:
     right_pressed = false
     look_touch = -1
     look_mouse = false
+    touch_actions.clear()
     speed = 0.0
 
 func _physics_process(delta: float) -> void:
