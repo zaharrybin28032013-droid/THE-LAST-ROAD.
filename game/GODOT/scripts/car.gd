@@ -236,7 +236,9 @@ func _physics_process(delta: float) -> void:
     var steer := float(right_pressed) - float(left_pressed)
     if absf(speed) > 0.15:
         rotation.y -= steer * steering_rate * delta * clampf(absf(speed) / 5.0, 0.2, 1.0) * signf(speed)
-    velocity = -global_transform.basis.z * speed
+    # The pickup model is authored with its length along local +X, not -Z.
+    # Rotate the vehicle root to align +X with the road, and drive along that axis.
+    velocity = global_transform.basis.x * speed
     velocity.y -= 9.8 * delta
     move_and_slide()
     for wheel in wheels:
