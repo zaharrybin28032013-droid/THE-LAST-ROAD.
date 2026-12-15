@@ -47,7 +47,7 @@ public static class LastRoadSceneBuilder
         {
             var house = (GameObject)PrefabUtility.InstantiatePrefab(housePrefab);
             house.name = "Dead Rails Abandoned House";
-            FitHouseToScene(house, new Vector3(-14f, 0f, 76f), 5.5f);
+            FitModelToScene(house, new Vector3(-14f, 0f, 76f), 5.5f);
         }
         else
         {
@@ -55,12 +55,23 @@ public static class LastRoadSceneBuilder
             CreateCube("House Import Placeholder", new Vector3(-14, 1.6f, 76), new Vector3(9, 3.2f, 8), new Color(0.36f, 0.31f, 0.24f));
         }
 
-        // Машина-прототип у обочины.
-        var car = new GameObject("Abandoned Player Car");
-        car.transform.position = new Vector3(3.0f, 0.65f, 4f);
-        CreateChildCube(car.transform, "Car Body", new Vector3(0, 0, 0), new Vector3(2.0f, 0.75f, 3.6f), new Color(0.25f, 0.29f, 0.25f));
-        CreateChildCube(car.transform, "Cabin", new Vector3(0, 0.65f, -0.25f), new Vector3(1.55f, 0.8f, 1.7f), new Color(0.12f, 0.16f, 0.16f));
-        car.AddComponent<VehicleCondition>();
+        // Настоящий пикап из Dead Rails (.glb).
+        var pickupPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DeadRailsPickup.glb");
+        if (pickupPrefab != null)
+        {
+            var pickup = (GameObject)PrefabUtility.InstantiatePrefab(pickupPrefab);
+            pickup.name = "Dead Rails Player Pickup";
+            FitModelToScene(pickup, new Vector3(3f, 0f, 4f), 2.1f);
+            pickup.AddComponent<VehicleCondition>();
+        }
+        else
+        {
+            Debug.LogError("DeadRailsPickup.glb не импортирован. Проверьте установку пакета glTFast и дождитесь импорта Assets.");
+            var pickupPlaceholder = new GameObject("Pickup Import Placeholder");
+            pickupPlaceholder.transform.position = new Vector3(3f, 0.65f, 4f);
+            CreateChildCube(pickupPlaceholder.transform, "Pickup Body", Vector3.zero, new Vector3(2.0f, 0.75f, 3.6f), new Color(0.25f, 0.29f, 0.25f));
+            pickupPlaceholder.AddComponent<VehicleCondition>();
+        }
 
         // Игрок и камера от первого лица.
         var player = new GameObject("Player");
@@ -90,7 +101,7 @@ public static class LastRoadSceneBuilder
     }
 
 
-    private static void FitHouseToScene(GameObject house, Vector3 targetCenter, float targetHeight)
+    private static void FitModelToScene(GameObject house, Vector3 targetCenter, float targetHeight)
     {
         house.transform.position = Vector3.zero;
         house.transform.rotation = Quaternion.identity;
