@@ -61,7 +61,7 @@ func _build_controls() -> void:
     left_button = _make_button("◀", Vector2(104, 100))
     right_button = _make_button("▶", Vector2(104, 100))
     gas_button = _make_button("ГАЗ", Vector2(128, 100))
-    reverse_button = _make_button("ТОРМОЗ\n/ НАЗАД", Vector2(136, 100))
+    reverse_button = _make_button("НАЗАД", Vector2(136, 100))
     exit_button = _make_button("ВЫЛЕЗТИ", Vector2(124, 56))
     for b in [left_button, right_button, gas_button, reverse_button, exit_button]:
         b.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -225,13 +225,12 @@ func exit_vehicle() -> void:
 func _physics_process(delta: float) -> void:
     if driver == null:
         return
-    if gas_pressed:
+    if gas_pressed and not reverse_pressed:
         speed = move_toward(speed, max_speed, acceleration * delta)
-    elif reverse_pressed:
-        if speed > 0.4:
-            speed = move_toward(speed, 0.0, braking * delta)
-        else:
-            speed = move_toward(speed, -reverse_speed, acceleration * 0.55 * delta)
+    elif reverse_pressed and not gas_pressed:
+        speed = move_toward(speed, -reverse_speed, acceleration * delta)
+    elif gas_pressed and reverse_pressed:
+        speed = move_toward(speed, 0.0, braking * delta)
     else:
         speed = move_toward(speed, 0.0, 2.0 * delta)
     var steer := float(right_pressed) - float(left_pressed)
