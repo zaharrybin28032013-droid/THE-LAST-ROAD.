@@ -100,7 +100,7 @@ func _build_gate() -> void:
 
     # Central triumphal arch; the roadway stays fully open.
     for side in [-1.0, 1.0]:
-        var x := side * 4.9
+        var x: float = side * 4.9
         _box(self, Vector3(2.0, 8.8, 2.2), Vector3(x, 4.4, -42.0), stone, true)
         _box(self, Vector3(2.45, 0.42, 2.65), Vector3(x, 1.15, -42.0), trim, true)
         _box(self, Vector3(2.35, 0.38, 2.55), Vector3(x, 7.95, -42.0), stone_light)
