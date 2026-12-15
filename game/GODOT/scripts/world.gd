@@ -84,7 +84,7 @@ func _build_landscape() -> void:
         _box(self, Vector3(2.2, 1.2, 2.2), Vector3(x, 0.3, -95.0 - float(i % 3) * 18.0), _mat(Color(0.31, 0.29, 0.22)))
 
 func _build_road() -> void:
-    _box(self, Vector3(13, 0.18, 1250), Vector3(0, -0.02, -445), road_mat)
+    _box(self, Vector3(13, 0.18, 1250), Vector3(0, -0.02, -445), road_mat, true)
     _box(self, Vector3(0.22, 0.03, 1250), Vector3(-6.0, 0.09, -135), _mat(Color(0.78, 0.68, 0.43)))
     _box(self, Vector3(0.22, 0.03, 620), Vector3(6.0, 0.09, -135), _mat(Color(0.78, 0.68, 0.43)))
     for z in range(-1070, 180, 18):
@@ -165,13 +165,15 @@ func _build_guard_tower(x: float, stone: Material, stone_light: Material, dark_s
     sconce.omni_range = 8.0
     tower.add_child(sconce)
     _box(tower, Vector3(0.35, 0.8, 0.12), Vector3(0, 8.0, 3.13), warm_light)
+    # Warning sign placed beside the tower entrance at eye level.
+    _box(tower, Vector3(3.15, 1.15, 0.2), Vector3(0, 3.05, 3.13), dark_stone)
     var tower_label := Label3D.new()
-    tower_label.text = "WATCH"
-    tower_label.font_size = 54
-    tower_label.outline_size = 8
-    tower_label.modulate = Color(0.95, 0.81, 0.6)
-    tower_label.position = Vector3(0, 9.5, 3.13)
-    tower_label.pixel_size = 0.0045
+    tower_label.text = "KEEP OUT"
+    tower_label.font_size = 62
+    tower_label.outline_size = 10
+    tower_label.modulate = Color(1.0, 0.82, 0.56)
+    tower_label.position = Vector3(0, 2.83, 3.245)
+    tower_label.pixel_size = 0.0048
     tower.add_child(tower_label)
 
 func _spawn_random_locations() -> void:
@@ -345,6 +347,8 @@ func _build_house(origin: Vector3, variant: int) -> void:
         return
     house.add_child(model)
     _fit_model(model, 16.0, 0.0)
+    # Slightly embed the visual foundation into the terrain to remove the floating look.
+    model.position.y -= 0.10
     # A walkable foundation; the GLB remains visual so its doorway stays accessible.
     var floor_body := StaticBody3D.new()
     floor_body.position.y = -0.12
@@ -382,8 +386,10 @@ func _car_sphere(parent: Node3D, size: Vector3, pos: Vector3, material: Material
 func _build_drivable_car() -> void:
     var car := CharacterBody3D.new()
     car.name = "DrivableCar"
-    car.position = Vector3(-11, -0.15, -25)
-    car.rotation.y = -0.22
+    # Road surface is collidable; place the chassis directly on its top.
+    # The pickup model's forward axis is local +X, aligned with world -Z.
+    car.position = Vector3(-11, 0.07, -25)
+    car.rotation.y = PI * 0.5
     car.set_script(load("res://scripts/car.gd"))
     car.add_to_group("drivable_vehicle")
     var collision := CollisionShape3D.new()
@@ -401,6 +407,8 @@ func _build_drivable_car() -> void:
             model.name = "DeadRailsPickupModel"
             car.add_child(model)
             _fit_model(model, 4.8, 0.0)
+            # Let the wheels sit into the road slightly instead of appearing suspended.
+            model.position.y -= 0.10
     else:
         push_warning("Dead Rails pickup model could not be loaded; vehicle will be invisible.")
 
