@@ -91,16 +91,88 @@ func _build_road() -> void:
         _box(self, Vector3(0.18, 0.025, 7.0), Vector3(0, 0.09, float(z)), _mat(Color(0.82, 0.78, 0.63)))
 
 func _build_gate() -> void:
-    # The checkpoint is deliberately open: only side pillars and the overhead beam remain.
-    _box(self, Vector3(1.0, 8.0, 1.0), Vector3(-7.0, 4.0, -42.0), rust_mat, true)
-    _box(self, Vector3(1.0, 8.0, 1.0), Vector3(7.0, 4.0, -42.0), rust_mat, true)
-    _box(self, Vector3(15.0, 1.0, 1.0), Vector3(0, 8.0, -42.0), rust_mat, true)
-    _box(self, Vector3(13.0, 0.12, 0.12), Vector3(0, 6.7, -41.42), sign_mat)
-    _box(self, Vector3(13.0, 0.06, 0.2), Vector3(0, 9.0, -42.0), sign_mat)
-    # Open gate leaves folded back beside the pillars.
+    # Monumental desert checkpoint with a walk-through arch and two enterable towers.
+    var stone := _mat(Color(0.61, 0.53, 0.39), 0.94)
+    var stone_light := _mat(Color(0.76, 0.66, 0.48), 0.88)
+    var dark_stone := _mat(Color(0.31, 0.27, 0.21), 0.96)
+    var trim := _mat(Color(0.42, 0.34, 0.24), 0.8)
+    var warm_light := _mat(Color(1.0, 0.67, 0.31), 0.45, 0.1)
+
+    # Central triumphal arch; the roadway stays fully open.
     for side in [-1.0, 1.0]:
-        var leaf := _box(self, Vector3(0.18, 4.5, 2.2), Vector3(side * 6.0, 2.3, -40.0), metal_mat)
-        leaf.rotation.y = side * 0.55
+        var x := side * 4.9
+        _box(self, Vector3(2.0, 8.8, 2.2), Vector3(x, 4.4, -42.0), stone, true)
+        _box(self, Vector3(2.45, 0.42, 2.65), Vector3(x, 1.15, -42.0), trim, true)
+        _box(self, Vector3(2.35, 0.38, 2.55), Vector3(x, 7.95, -42.0), stone_light)
+        _box(self, Vector3(0.95, 4.7, 0.12), Vector3(x, 4.25, -40.86), dark_stone)
+        _box(self, Vector3(0.68, 4.35, 0.1), Vector3(x, 4.25, -40.77), stone_light)
+        _box(self, Vector3(2.3, 0.22, 2.55), Vector3(x, 8.55, -42.0), trim)
+    _box(self, Vector3(12.4, 1.65, 2.8), Vector3(0, 9.15, -42.0), stone, true)
+    _box(self, Vector3(13.2, 0.42, 3.2), Vector3(0, 10.18, -42.0), stone_light)
+    _box(self, Vector3(12.0, 0.28, 2.95), Vector3(0, 10.53, -42.0), trim)
+    _box(self, Vector3(3.2, 0.55, 0.22), Vector3(0, 9.28, -40.48), dark_stone)
+    var arch_title := Label3D.new()
+    arch_title.text = "THE LAST ROAD"
+    arch_title.font_size = 100
+    arch_title.outline_size = 14
+    arch_title.modulate = Color(0.96, 0.78, 0.49)
+    arch_title.position = Vector3(0, 9.2, -40.32)
+    arch_title.pixel_size = 0.006
+    add_child(arch_title)
+
+    # Side wings connect the arch visually to the towers.
+    for side in [-1.0, 1.0]:
+        _box(self, Vector3(2.8, 5.4, 1.0), Vector3(side * 8.25, 2.7, -42.0), stone, true)
+        _box(self, Vector3(3.0, 0.35, 1.2), Vector3(side * 8.25, 5.5, -42.0), stone_light)
+    _build_guard_tower(-11.8, stone, stone_light, dark_stone, trim, warm_light)
+    _build_guard_tower(11.8, stone, stone_light, dark_stone, trim, warm_light)
+
+func _build_guard_tower(x: float, stone: Material, stone_light: Material, dark_stone: Material, trim: Material, warm_light: Material) -> void:
+    var tower := Node3D.new()
+    tower.name = "EnterableGuardTower"
+    tower.position = Vector3(x, 0.0, -42.0)
+    add_child(tower)
+
+    # Solid floor and three solid walls. Front wall has a clear 2.2m doorway.
+    _box(tower, Vector3(6.2, 0.45, 6.2), Vector3(0, 0.22, 0), dark_stone, true)
+    _box(tower, Vector3(6.2, 0.35, 6.2), Vector3(0, 0.58, 0), stone_light, true)
+    _box(tower, Vector3(6.2, 10.8, 0.55), Vector3(0, 5.95, -2.82), stone, true)
+    _box(tower, Vector3(0.55, 10.8, 6.2), Vector3(-2.82, 5.95, 0), stone, true)
+    _box(tower, Vector3(0.55, 10.8, 6.2), Vector3(2.82, 5.95, 0), stone, true)
+    _box(tower, Vector3(2.0, 10.8, 0.55), Vector3(-2.1, 5.95, 2.82), stone, true)
+    _box(tower, Vector3(2.0, 10.8, 0.55), Vector3(2.1, 5.95, 2.82), stone, true)
+    _box(tower, Vector3(2.25, 1.8, 0.55), Vector3(0, 10.45, 2.82), stone, true)
+
+    # Cornice, battlements and narrow defensive slits.
+    _box(tower, Vector3(6.7, 0.5, 6.7), Vector3(0, 11.35, 0), trim, true)
+    _box(tower, Vector3(6.4, 0.3, 6.4), Vector3(0, 11.75, 0), stone_light)
+    for bx in [-2.4, -0.8, 0.8, 2.4]:
+        _box(tower, Vector3(0.65, 0.8, 0.65), Vector3(bx, 12.15, -2.5), stone, true)
+        _box(tower, Vector3(0.65, 0.8, 0.65), Vector3(bx, 12.15, 2.5), stone, true)
+    for wz in [-1.4, 0.0, 1.4]:
+        _box(tower, Vector3(0.12, 1.5, 0.42), Vector3(-3.12, 7.2, wz), dark_stone)
+        _box(tower, Vector3(0.12, 1.5, 0.42), Vector3(3.12, 7.2, wz), dark_stone)
+
+    # Internal steps and a small upper landing.
+    for step in range(7):
+        _box(tower, Vector3(1.55, 0.28, 0.82), Vector3(-1.35, 0.78 + float(step) * 0.42, 1.65 - float(step) * 0.43), stone_light, true)
+    _box(tower, Vector3(2.0, 0.35, 2.0), Vector3(-1.45, 3.75, -1.35), trim, true)
+
+    var sconce := OmniLight3D.new()
+    sconce.position = Vector3(0, 3.1, 2.45)
+    sconce.light_color = Color(1.0, 0.65, 0.32)
+    sconce.light_energy = 1.1
+    sconce.omni_range = 8.0
+    tower.add_child(sconce)
+    _box(tower, Vector3(0.35, 0.8, 0.12), Vector3(0, 8.0, 3.13), warm_light)
+    var tower_label := Label3D.new()
+    tower_label.text = "WATCH"
+    tower_label.font_size = 54
+    tower_label.outline_size = 8
+    tower_label.modulate = Color(0.95, 0.81, 0.6)
+    tower_label.position = Vector3(0, 9.5, 3.13)
+    tower_label.pixel_size = 0.0045
+    tower.add_child(tower_label)
 
 func _spawn_random_locations() -> void:
     var rng := RandomNumberGenerator.new()
