@@ -41,9 +41,19 @@ public static class LastRoadSceneBuilder
         CreateCube("Fuel Pump 01", new Vector3(9, 1, 47), new Vector3(0.8f, 2, 0.8f), new Color(0.65f, 0.12f, 0.06f));
         CreateCube("Fuel Pump 02", new Vector3(15, 1, 47), new Vector3(0.8f, 2, 0.8f), new Color(0.65f, 0.12f, 0.06f));
 
-        // Заброшенный дом слева.
-        CreateCube("Abandoned House", new Vector3(-14, 1.6f, 76), new Vector3(9, 3.2f, 8), new Color(0.36f, 0.31f, 0.24f));
-        CreateCube("House Roof", new Vector3(-14, 3.5f, 76), new Vector3(10, 0.45f, 9), new Color(0.18f, 0.16f, 0.13f));
+        // Настоящий дом из Dead Rails (.glb), импортируемый пакетом Unity glTFast.
+        var housePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/DeadRailsHouse.glb");
+        if (housePrefab != null)
+        {
+            var house = (GameObject)PrefabUtility.InstantiatePrefab(housePrefab);
+            house.name = "Dead Rails Abandoned House";
+            FitHouseToScene(house, new Vector3(-14f, 0f, 76f), 5.5f);
+        }
+        else
+        {
+            Debug.LogError("DeadRailsHouse.glb не импортирован. Проверьте установку пакета glTFast и дождитесь импорта Assets.");
+            CreateCube("House Import Placeholder", new Vector3(-14, 1.6f, 76), new Vector3(9, 3.2f, 8), new Color(0.36f, 0.31f, 0.24f));
+        }
 
         // Машина-прототип у обочины.
         var car = new GameObject("Abandoned Player Car");
@@ -77,6 +87,40 @@ public static class LastRoadSceneBuilder
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/Desert_Prototype.unity");
         Selection.activeGameObject = player;
         Debug.Log("THE LAST ROAD: Desert_Prototype scene created.");
+    }
+
+
+    private static void FitHouseToScene(GameObject house, Vector3 targetCenter, float targetHeight)
+    {
+        house.transform.position = Vector3.zero;
+        house.transform.rotation = Quaternion.identity;
+        house.transform.localScale = Vector3.one;
+
+        var renderers = house.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0)
+        {
+            house.transform.position = targetCenter;
+            Debug.LogWarning("Dead Rails house has no renderers; placed without automatic scaling.");
+            return;
+        }
+
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+            bounds.Encapsulate(renderers[i].bounds);
+
+        if (bounds.size.y > 0.001f)
+            house.transform.localScale = Vector3.one * (targetHeight / bounds.size.y);
+
+        renderers = house.GetComponentsInChildren<Renderer>(true);
+        bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+            bounds.Encapsulate(renderers[i].bounds);
+
+        house.transform.position += new Vector3(
+            targetCenter.x - bounds.center.x,
+            targetCenter.y - bounds.min.y,
+            targetCenter.z - bounds.center.z
+        );
     }
 
     private static GameObject CreateCube(string name, Vector3 position, Vector3 scale, Color color)
