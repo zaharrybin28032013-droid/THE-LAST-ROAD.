@@ -174,6 +174,55 @@ func _build_gas_station(origin: Vector3) -> void:
         site.add_child(hose)
     _box(site, Vector3(12.0, 0.5, 0.6), Vector3(0, 8.0, 21.3), sign_mat)
     _box(site, Vector3(10.0, 0.12, 0.08), Vector3(0, 8.02, 21.0), _mat(Color(1.0, 0.83, 0.54), 0.4))
+    # Distinctive roadside "DUST FUEL" identity and a more finished forecourt.
+    _box(site, Vector3(12.8, 0.22, 0.24), Vector3(0, 8.55, 21.35), metal_mat)
+    var station_name := Label3D.new()
+    station_name.text = "DUST  FUEL"
+    station_name.font_size = 112
+    station_name.outline_size = 12
+    station_name.modulate = Color(1.0, 0.78, 0.43)
+    station_name.position = Vector3(0, 8.72, 21.52)
+    station_name.rotation.y = PI
+    station_name.pixel_size = 0.006
+    site.add_child(station_name)
+    # Warm floodlights under the canopy and at the shop entrance.
+    for x in [-12.0, 12.0]:
+        var flood := OmniLight3D.new()
+        flood.position = Vector3(x, 5.85, 14.0)
+        flood.light_color = Color(1.0, 0.72, 0.42)
+        flood.light_energy = 1.6
+        flood.omni_range = 13.0
+        site.add_child(flood)
+    # Concrete wheel stops, safety bollards and roadside clutter.
+    for x in [-10.0, -3.5, 3.5, 10.0]:
+        _box(site, Vector3(0.28, 0.9, 0.28), Vector3(x, 0.62, 3.0), sign_mat, true)
+        _box(site, Vector3(0.34, 0.12, 0.34), Vector3(x, 1.12, 3.0), metal_mat)
+    for x in [-15.0, 15.0]:
+        var barrel := MeshInstance3D.new()
+        var barrel_mesh := CylinderMesh.new()
+        barrel_mesh.top_radius = 0.42
+        barrel_mesh.bottom_radius = 0.48
+        barrel_mesh.height = 1.15
+        barrel.mesh = barrel_mesh
+        barrel.position = Vector3(x, 0.78, -8.0)
+        barrel.material_override = rust_mat
+        site.add_child(barrel)
+        for band_y in [0.42, 1.12]:
+            _box(site, Vector3(0.98, 0.07, 0.98), Vector3(x, band_y, -8.0), metal_mat)
+    # Lit price board facing traffic.
+    _box(site, Vector3(2.4, 4.2, 0.3), Vector3(17.5, 2.1, -8.0), metal_mat, true)
+    _box(site, Vector3(2.1, 1.15, 0.12), Vector3(17.5, 3.0, -7.78), sign_mat)
+    var price_text := Label3D.new()
+    price_text.text = "FUEL\nOPEN"
+    price_text.font_size = 72
+    price_text.outline_size = 10
+    price_text.modulate = Color(1.0, 0.85, 0.57)
+    price_text.position = Vector3(17.5, 3.0, -7.68)
+    price_text.pixel_size = 0.004
+    site.add_child(price_text)
+    # Broad access apron joins the raised concrete forecourt to the roadside.
+    _box(site, Vector3(8.0, 0.22, 28.0), Vector3(-20.0, -0.24, 0.0), concrete_mat)
+    _box(site, Vector3(8.0, 0.22, 28.0), Vector3(20.0, -0.24, 0.0), concrete_mat)
 
 func _measure_model(node: Node, parent_transform: Transform3D = Transform3D.IDENTITY) -> AABB:
     var current_transform := parent_transform
@@ -191,19 +240,22 @@ func _measure_model(node: Node, parent_transform: Transform3D = Transform3D.IDEN
             has_bounds = true
     return result
 
-func _fit_model(instance: Node3D, target_footprint: float) -> void:
-    var bounds := _measure_model(instance)
-    if bounds.size.length() < 0.001:
+func _fit_model(instance: Node3D, target_footprint: float, ground_y: float) -> void:
+    # Fit using the transformed mesh bounds, then align the actual lowest vertex
+    # to the terrain height. This avoids relying on the GLB origin/pivot.
+    var initial_bounds := _measure_model(instance)
+    if initial_bounds.size.length() < 0.001:
         return
-    var footprint := maxf(bounds.size.x, bounds.size.z)
+    var footprint := maxf(initial_bounds.size.x, initial_bounds.size.z)
     if footprint < 0.001:
         return
     var factor := target_footprint / footprint
     instance.scale = Vector3.ONE * factor
-    instance.position = Vector3(
-        -(bounds.position.x + bounds.size.x * 0.5) * factor,
-        -bounds.position.y * factor,
-        -(bounds.position.z + bounds.size.z * 0.5) * factor
+    var fitted_bounds := _measure_model(instance)
+    instance.position += Vector3(
+        -(fitted_bounds.position.x + fitted_bounds.size.x * 0.5),
+        ground_y - fitted_bounds.position.y,
+        -(fitted_bounds.position.z + fitted_bounds.size.z * 0.5)
     )
 
 func _build_house(origin: Vector3, variant: int) -> void:
@@ -213,17 +265,17 @@ func _build_house(origin: Vector3, variant: int) -> void:
         return
     var house := Node3D.new()
     house.name = "DeadRailsHouse"
-    house.position = origin
+    house.position = Vector3(origin.x, -0.15, origin.z)
     add_child(house)
     var model := packed.instantiate() as Node3D
     if model == null:
         house.queue_free()
         return
     house.add_child(model)
-    _fit_model(model, 16.0)
+    _fit_model(model, 16.0, 0.0)
     # A walkable foundation; the GLB remains visual so its doorway stays accessible.
     var floor_body := StaticBody3D.new()
-    floor_body.position.y = 0.12
+    floor_body.position.y = -0.12
     var floor_collision := CollisionShape3D.new()
     var floor_shape := BoxShape3D.new()
     floor_shape.size = Vector3(16.0, 0.24, 16.0)
@@ -258,15 +310,15 @@ func _car_sphere(parent: Node3D, size: Vector3, pos: Vector3, material: Material
 func _build_drivable_car() -> void:
     var car := CharacterBody3D.new()
     car.name = "DrivableCar"
-    car.position = Vector3(-11, 0, -25)
+    car.position = Vector3(-11, -0.15, -25)
     car.rotation.y = -0.22
     car.set_script(load("res://scripts/car.gd"))
     car.add_to_group("drivable_vehicle")
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
-    shape.size = Vector3(4.8, 1.8, 2.35)
+    shape.size = Vector3(4.8, 1.6, 2.35)
     collision.shape = shape
-    collision.position = Vector3(0, 1.0, 0)
+    collision.position = Vector3(0, 0.8, 0)
     car.add_child(collision)
     add_child(car)
 
@@ -276,7 +328,7 @@ func _build_drivable_car() -> void:
         if model != null:
             model.name = "DeadRailsPickupModel"
             car.add_child(model)
-            _fit_model(model, 4.8)
+            _fit_model(model, 4.8, 0.0)
     else:
         push_warning("Dead Rails pickup model could not be loaded; vehicle will be invisible.")
 
