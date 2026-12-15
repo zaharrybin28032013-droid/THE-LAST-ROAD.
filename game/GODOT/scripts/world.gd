@@ -175,108 +175,61 @@ func _build_gas_station(origin: Vector3) -> void:
     _box(site, Vector3(12.0, 0.5, 0.6), Vector3(0, 8.0, 21.3), sign_mat)
     _box(site, Vector3(10.0, 0.12, 0.08), Vector3(0, 8.02, 21.0), _mat(Color(1.0, 0.83, 0.54), 0.4))
 
+func _measure_model(node: Node, parent_transform: Transform3D = Transform3D.IDENTITY) -> AABB:
+    var current_transform := parent_transform
+    if node is Node3D:
+        current_transform = parent_transform * (node as Node3D).transform
+    var result := AABB()
+    var has_bounds := false
+    if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+        result = (node as MeshInstance3D).mesh.get_aabb() * current_transform
+        has_bounds = true
+    for child in node.get_children():
+        var child_bounds := _measure_model(child, current_transform)
+        if child_bounds.size.length() > 0.001:
+            result = child_bounds if not has_bounds else result.merge(child_bounds)
+            has_bounds = true
+    return result
+
+func _fit_model(instance: Node3D, target_footprint: float) -> void:
+    var bounds := _measure_model(instance)
+    if bounds.size.length() < 0.001:
+        return
+    var footprint := maxf(bounds.size.x, bounds.size.z)
+    if footprint < 0.001:
+        return
+    var factor := target_footprint / footprint
+    instance.scale = Vector3.ONE * factor
+    instance.position = Vector3(
+        -(bounds.position.x + bounds.size.x * 0.5) * factor,
+        -bounds.position.y * factor,
+        -(bounds.position.z + bounds.size.z * 0.5) * factor
+    )
+
 func _build_house(origin: Vector3, variant: int) -> void:
+    var packed := load("res://models/DeadRailsHouse.glb") as PackedScene
+    if packed == null:
+        push_warning("Dead Rails house model could not be loaded.")
+        return
     var house := Node3D.new()
-    var wall_colors := [Color(0.60, 0.48, 0.34), Color(0.43, 0.48, 0.43), Color(0.58, 0.40, 0.32)]
-    var roof_colors := [Color(0.25, 0.18, 0.13), Color(0.19, 0.24, 0.24), Color(0.34, 0.22, 0.16)]
-    var interior_colors := [Color(0.28, 0.20, 0.13), Color(0.20, 0.23, 0.20), Color(0.31, 0.25, 0.19)]
-    var house_wall := _mat(wall_colors[variant], 0.94)
-    var house_roof := _mat(roof_colors[variant], 0.82, 0.12)
-    var house_wood := _mat(interior_colors[variant], 0.9)
-    var house_glass := _mat([Color(0.08, 0.15, 0.17), Color(0.12, 0.16, 0.12), Color(0.18, 0.11, 0.08)][variant], 0.25, 0.2)
+    house.name = "DeadRailsHouse"
     house.position = origin
     add_child(house)
-    # A small abandoned roadside house, built around an accessible doorway.
-    _box(house, Vector3(15, 0.3, 12), Vector3(0, 0.15, -5), concrete_mat, true)
-    _box(house, Vector3(15, 5.8, 0.5), Vector3(0, 3.0, -11), house_wall, true)
-    _box(house, Vector3(0.5, 5.8, 12), Vector3(-7.25, 3.0, -5), house_wall, true)
-    _box(house, Vector3(0.5, 5.8, 12), Vector3(7.25, 3.0, -5), house_wall, true)
-    _box(house, Vector3(5.6, 5.8, 0.5), Vector3(-4.7, 3.0, 1), house_wall, true)
-    _box(house, Vector3(5.6, 5.8, 0.5), Vector3(4.7, 3.0, 1), house_wall, true)
-    _box(house, Vector3(2.8, 2.0, 0.5), Vector3(0, 4.9, 1), house_wall, true)
-    # Classic Dead Rails-style pitched wooden roof with deep overhang.
-    var roof_left := _box(house, Vector3(16.2, 0.38, 7.8), Vector3(0, 6.75, -8.0), house_roof)
-    roof_left.rotation.x = -0.39
-    var roof_right := _box(house, Vector3(16.2, 0.38, 7.8), Vector3(0, 6.75, -2.0), house_roof)
-    roof_right.rotation.x = 0.39
-    _box(house, Vector3(0.42, 0.42, 12.5), Vector3(0, 8.15, -5.0), house_wood)
-    # Weathered horizontal timber courses on the front and side walls.
-    for y in [0.72, 1.22, 1.72, 2.22, 2.72, 3.22, 3.72, 4.22, 4.72, 5.22]:
-        _box(house, Vector3(14.9, 0.10, 0.13), Vector3(0, y, 1.31), house_wood)
-    for side in [-1.0, 1.0]:
-        for y in [0.75, 1.35, 1.95, 2.55, 3.15, 3.75, 4.35, 4.95]:
-            _box(house, Vector3(0.13, 0.12, 11.6), Vector3(side * 7.31, y, -5.0), house_wood)
-        _box(house, Vector3(0.28, 6.2, 0.28), Vector3(side * 7.22, 3.1, 1.12), house_wood)
-    # Covered frontier porch, posts, railing and rough wooden steps.
-    _box(house, Vector3(17.2, 0.32, 3.8), Vector3(0, 0.38, 3.05), house_wood, true)
-    _box(house, Vector3(17.8, 0.24, 4.2), Vector3(0, 6.05, 3.05), house_roof)
-    for x in [-7.8, -4.0, 4.0, 7.8]:
-        _box(house, Vector3(0.24, 5.45, 0.24), Vector3(x, 3.25, 4.55), house_wood, true)
-    _box(house, Vector3(17.0, 0.22, 0.22), Vector3(0, 1.0, 4.55), house_wood)
-    for x in [-1.5, 0.0, 1.5]:
-        _box(house, Vector3(1.35, 0.28, 1.15), Vector3(x, 0.20, 5.5), house_wood, true)
-    # Chimney and old stovepipe.
-    _box(house, Vector3(1.35, 3.0, 1.35), Vector3(5.2, 7.15, -8.7), concrete_mat)
-    _box(house, Vector3(1.65, 0.22, 1.65), Vector3(5.2, 8.72, -8.7), house_wood)
-    var house_door := _box(house, Vector3(2.1, 3.5, 0.18), Vector3(-1.9, 1.9, 1.0), house_wood)
-    house_door.rotation.y = PI * 0.5
-    _box(house, Vector3(3.2, 0.18, 0.2), Vector3(0, 5.95, 1.2), house_wood)
-    # Interior floor, partition and furniture silhouettes.
-    _box(house, Vector3(14.2, 0.16, 11.2), Vector3(0, 0.32, -5), concrete_mat, true)
-    _box(house, Vector3(0.18, 2.8, 5.0), Vector3(-2.2, 1.8, -7.5), house_wood)
-    _box(house, Vector3(3.6, 0.65, 1.6), Vector3(3.0, 0.7, -8.0), house_wood, true)
-    # A more complete abandoned home interior: sleeping area, kitchen and storage.
-    _box(house, Vector3(3.4, 0.42, 2.1), Vector3(-4.6, 0.48, -8.4), house_wood, true)
-    _box(house, Vector3(3.0, 0.18, 1.8), Vector3(-4.6, 0.78, -8.4), _mat(Color(0.38, 0.31, 0.23)))
-    _box(house, Vector3(0.18, 1.2, 1.8), Vector3(-6.0, 1.05, -8.4), house_wood, true)
-    _box(house, Vector3(2.8, 1.25, 0.75), Vector3(4.8, 0.9, -4.0), house_wood, true)
-    _box(house, Vector3(2.9, 0.12, 0.82), Vector3(4.8, 1.58, -4.0), metal_mat)
-    # Furniture layout differs between the three abandoned house types.
-    if variant == 1:
-        _box(house, Vector3(3.2, 0.75, 1.1), Vector3(4.5, 0.65, -7.2), house_wood, true)
-        _box(house, Vector3(1.2, 1.8, 0.9), Vector3(-5.0, 1.0, -4.0), house_roof, true)
-    elif variant == 2:
-        _box(house, Vector3(3.8, 0.8, 1.0), Vector3(4.4, 0.7, -7.0), house_wood, true)
-        _box(house, Vector3(1.4, 1.5, 0.7), Vector3(-5.0, 0.9, -4.0), metal_mat, true)
-        _box(house, Vector3(2.0, 0.18, 1.2), Vector3(0.0, 0.55, -3.2), house_roof)
-    # Dining table and two chairs.
-    _box(house, Vector3(2.2, 0.14, 1.35), Vector3(0.0, 1.15, -3.4), house_wood, true)
-    for x in [-1.25, 1.25]:
-        _box(house, Vector3(0.65, 0.16, 0.65), Vector3(x, 0.62, -3.4), house_wood, true)
-        _box(house, Vector3(0.65, 0.9, 0.14), Vector3(x, 1.05, -3.7), house_wood, true)
-    # Kitchen counter, sink and upper cupboards.
-    _box(house, Vector3(4.6, 0.95, 0.8), Vector3(0.0, 0.85, -10.0), house_wood, true)
-    _box(house, Vector3(1.0, 0.12, 0.62), Vector3(-1.1, 1.38, -10.0), metal_mat)
-    _box(house, Vector3(1.4, 1.15, 0.55), Vector3(2.0, 3.4, -10.15), house_wood, true)
-    _box(house, Vector3(1.4, 1.15, 0.55), Vector3(4.0, 3.4, -10.15), house_wood, true)
-    # Rug and scattered storage boxes add depth without blocking the entrance.
-    _box(house, Vector3(4.2, 0.035, 2.6), Vector3(0.0, 0.43, -6.1), _mat(Color(0.27, 0.20, 0.15)))
-    _box(house, Vector3(0.9, 0.75, 0.9), Vector3(-5.6, 0.7, -3.0), house_roof, true)
-    for x in [-4.7, 4.7]:
-        # Deep-set western windows with dark frames, crossbars and wooden shutters.
-        _box(house, Vector3(2.5, 1.8, 0.16), Vector3(x, 3.6, 1.28), house_glass)
-        for dx in [-1.34, 1.34]:
-            _box(house, Vector3(0.16, 2.15, 0.22), Vector3(x + dx, 3.6, 1.38), house_wood)
-        for wy in [2.62, 4.58]:
-            _box(house, Vector3(2.82, 0.16, 0.22), Vector3(x, wy, 1.38), house_wood)
-        _box(house, Vector3(2.5, 0.12, 0.24), Vector3(x, 3.6, 1.40), house_wood)
-        _box(house, Vector3(0.12, 1.8, 0.24), Vector3(x, 3.6, 1.40), house_wood)
-        for side in [-1.0, 1.0]:
-            _box(house, Vector3(0.55, 1.9, 0.18), Vector3(x + side * 1.55, 3.6, 1.30), house_wood)
-            _box(house, Vector3(0.58, 0.12, 0.2), Vector3(x + side * 1.55, 3.6, 1.42), metal_mat)
-    # Door frame, porch lantern and a weathered hanging sign.
-    for x in [-3.05, -0.75]:
-        _box(house, Vector3(0.18, 3.7, 0.24), Vector3(x, 1.95, 1.42), house_wood)
-    _box(house, Vector3(2.5, 0.20, 0.28), Vector3(-1.9, 3.82, 1.42), house_wood)
-    _box(house, Vector3(1.5, 0.9, 0.16), Vector3(0.0, 5.1, 1.52), house_roof)
-    _box(house, Vector3(0.16, 1.0, 0.16), Vector3(0.0, 5.85, 1.5), house_wood)
-    for x in [-4.5, 4.5]:
-        var lamp := OmniLight3D.new()
-        lamp.position = Vector3(x, 4.8, -5)
-        lamp.light_color = Color(1.0, 0.72, 0.48)
-        lamp.light_energy = 0.22
-        lamp.omni_range = 5.0
-        house.add_child(lamp)
+    var model := packed.instantiate() as Node3D
+    if model == null:
+        house.queue_free()
+        return
+    house.add_child(model)
+    _fit_model(model, 16.0)
+    # A walkable foundation; the GLB remains visual so its doorway stays accessible.
+    var floor_body := StaticBody3D.new()
+    floor_body.position.y = 0.12
+    var floor_collision := CollisionShape3D.new()
+    var floor_shape := BoxShape3D.new()
+    floor_shape.size = Vector3(16.0, 0.24, 16.0)
+    floor_collision.shape = floor_shape
+    floor_body.add_child(floor_collision)
+    house.add_child(floor_body)
 
 func _car_box(parent: Node3D, size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
     var node := MeshInstance3D.new()
@@ -317,139 +270,15 @@ func _build_drivable_car() -> void:
     car.add_child(collision)
     add_child(car)
 
-    var paint := _mat(Color(0.24, 0.31, 0.27), 0.30, 0.52)
-    var paint_dark := _mat(Color(0.075, 0.10, 0.085), 0.42, 0.32)
-    var black := _mat(Color(0.018, 0.022, 0.020), 0.88)
-    var rubber := _mat(Color(0.012, 0.014, 0.013), 0.98)
-    var glass := _mat(Color(0.045, 0.105, 0.13, 0.72), 0.12, 0.38)
-    glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-    var chrome := _mat(Color(0.55, 0.57, 0.52), 0.23, 0.84)
-    var headlamp := _mat(Color(1.0, 0.84, 0.60), 0.18, 0.12)
-    var taillamp := _mat(Color(0.72, 0.025, 0.012), 0.24, 0.08)
-    var leather := _mat(Color(0.13, 0.085, 0.055), 0.88)
-    var bed_mat := _mat(Color(0.105, 0.13, 0.12), 0.75, 0.22)
-
-    # Pickup chassis, rounded front fenders and distinct rear bed.
-    _car_sphere(car, Vector3(4.65, 0.88, 2.24), Vector3(0, 0.88, 0.0), paint)
-    _car_box(car, Vector3(2.8, 0.48, 2.08), Vector3(0, 1.10, -0.58), paint)
-    _car_sphere(car, Vector3(2.35, 0.62, 2.18), Vector3(0, 1.15, -1.48), paint)
-    _car_sphere(car, Vector3(2.15, 0.58, 2.14), Vector3(0, 1.12, 1.53), paint)
-
-    # Two-door crew-style cab, windshield and rear cab window.
-    _car_box(car, Vector3(1.96, 0.16, 1.88), Vector3(0, 2.12, -0.13), paint_dark)
-    _car_sphere(car, Vector3(1.96, 0.43, 1.78), Vector3(0, 2.02, -0.12), paint)
-    _car_box(car, Vector3(2.05, 0.16, 1.96), Vector3(0, 2.34, -0.12), paint)
-    var windshield := _car_box(car, Vector3(1.72, 0.72, 0.07), Vector3(0, 1.98, -0.91), glass)
-    windshield.rotation.x = -0.34
-    var back_window := _car_box(car, Vector3(1.62, 0.53, 0.07), Vector3(0, 1.99, 0.78), glass)
-    back_window.rotation.x = 0.12
-    for side in [-1.0, 1.0]:
-        _car_box(car, Vector3(0.06, 0.62, 0.78), Vector3(side * 1.01, 1.99, -0.36), glass)
-        _car_box(car, Vector3(0.06, 0.62, 0.78), Vector3(side * 1.01, 1.99, 0.48), glass)
-        for z in [-0.91, 0.80]:
-            var pillar := _car_box(car, Vector3(0.12, 0.86, 0.13), Vector3(side * 1.02, 1.98, z), paint_dark)
-            pillar.rotation.x = -0.10
-        _car_box(car, Vector3(0.07, 0.64, 0.10), Vector3(side * 1.02, 1.98, 0.02), paint_dark)
-        _car_box(car, Vector3(0.035, 0.58, 1.12), Vector3(side * 1.13, 1.12, -0.08), paint_dark)
-        _car_box(car, Vector3(0.12, 0.09, 0.24), Vector3(side * 1.17, 1.42, -0.48), chrome)
-        _car_box(car, Vector3(0.23, 0.14, 0.42), Vector3(side * 1.28, 1.91, -0.82), paint_dark)
-        _car_box(car, Vector3(0.18, 0.09, 0.24), Vector3(side * 1.31, 1.96, -0.82), glass)
-        _car_box(car, Vector3(0.18, 0.14, 1.40), Vector3(side * 1.18, 0.56, -0.05), chrome)
-
-    # Open cargo bed: floor, inner liner, raised sidewalls and tailgate.
-    _car_box(car, Vector3(1.88, 0.12, 1.70), Vector3(0, 1.24, 1.30), bed_mat)
-    _car_box(car, Vector3(1.90, 0.10, 1.76), Vector3(0, 1.31, 1.30), paint_dark)
-    _car_box(car, Vector3(0.13, 0.52, 1.82), Vector3(-0.96, 1.52, 1.28), paint)
-    _car_box(car, Vector3(0.13, 0.52, 1.82), Vector3(0.96, 1.52, 1.28), paint)
-    _car_box(car, Vector3(1.90, 0.52, 0.14), Vector3(0, 1.52, 2.12), paint)
-    _car_box(car, Vector3(1.90, 0.12, 0.12), Vector3(0, 1.80, 1.28), chrome)
-    # Bed ribs and tie-down hooks make the cargo area readable from above.
-    for z in [0.62, 0.88, 1.14, 1.40, 1.66, 1.92]:
-        _car_box(car, Vector3(1.62, 0.025, 0.045), Vector3(0, 1.39, z), chrome)
-    for x in [-0.82, 0.82]:
-        _car_box(car, Vector3(0.12, 0.08, 0.12), Vector3(x, 1.82, 0.55), chrome)
-        _car_box(car, Vector3(0.12, 0.08, 0.12), Vector3(x, 1.82, 1.95), chrome)
-
-    # Off-road tyres, dark arch surrounds and metallic hubs.
-    for x in [-1.58, 1.58]:
-        for z in [-1.34, 1.34]:
-            var arch := MeshInstance3D.new()
-            var arch_mesh := TorusMesh.new()
-            arch_mesh.inner_radius = 0.54
-            arch_mesh.outer_radius = 0.66
-            arch.mesh = arch_mesh
-            arch.rotation.x = PI * 0.5
-            arch.position = Vector3(x, 0.66, z)
-            arch.scale = Vector3(1.0, 0.78, 0.72)
-            arch.material_override = paint_dark
-            car.add_child(arch)
-            var wheel := MeshInstance3D.new()
-            wheel.name = "Wheel_%s_%s" % [str(x), str(z)]
-            var wm := CylinderMesh.new()
-            wm.top_radius = 0.57
-            wm.bottom_radius = 0.57
-            wm.height = 0.38
-            wm.radial_segments = 24
-            wheel.mesh = wm
-            wheel.rotation.z = PI * 0.5
-            wheel.position = Vector3(x, 0.64, z)
-            wheel.material_override = rubber
-            car.add_child(wheel)
-            for tread_i in range(12):
-                var a := TAU * float(tread_i) / 12.0
-                var tread := _car_box(car, Vector3(0.38, 0.13, 0.12), Vector3(x + signf(x) * 0.20, 0.64 + sin(a) * 0.51, z + cos(a) * 0.51), rubber)
-                tread.rotation.x = a
-            var hub := MeshInstance3D.new()
-            var hm := CylinderMesh.new()
-            hm.top_radius = 0.28
-            hm.bottom_radius = 0.28
-            hm.height = 0.41
-            hub.mesh = hm
-            hub.rotation.z = PI * 0.5
-            hub.position = Vector3(x + signf(x) * 0.22, 0.64, z)
-            hub.material_override = chrome
-            car.add_child(hub)
-
-    # Front grille, headlights, heavy bumper and rear lights.
-    _car_box(car, Vector3(1.32, 0.48, 0.12), Vector3(0, 1.06, -2.18), black)
-    for y in [0.90, 1.02, 1.14, 1.26]:
-        _car_box(car, Vector3(1.16, 0.035, 0.04), Vector3(0, y, -2.24), chrome)
-    for x in [-1.52, 1.52]:
-        _car_box(car, Vector3(0.48, 0.31, 0.12), Vector3(x, 1.47, -1.98), headlamp)
-        _car_box(car, Vector3(0.34, 0.22, 0.12), Vector3(x, 1.28, 2.02), taillamp)
-    _car_box(car, Vector3(2.28, 0.20, 0.20), Vector3(0, 0.67, -2.22), paint_dark)
-    _car_box(car, Vector3(2.38, 0.12, 0.22), Vector3(0, 0.59, -2.29), chrome)
-    _car_box(car, Vector3(2.22, 0.18, 0.18), Vector3(0, 0.66, 2.20), paint_dark)
-    _car_box(car, Vector3(0.10, 0.18, 0.10), Vector3(-0.82, 0.55, -2.30), chrome)
-    _car_box(car, Vector3(0.10, 0.18, 0.10), Vector3(0.82, 0.55, -2.30), chrome)
-
-    # Interior: two seats, dashboard, centre console and steering wheel.
-    _car_box(car, Vector3(1.78, 0.24, 0.46), Vector3(0, 1.56, -0.78), black)
-    _car_box(car, Vector3(0.46, 0.18, 0.06), Vector3(-0.48, 1.72, -1.02), glass)
-    for x in [-0.48, 0.48]:
-        _car_box(car, Vector3(0.66, 0.16, 0.64), Vector3(x, 1.16, 0.22), leather)
-        _car_box(car, Vector3(0.66, 0.72, 0.16), Vector3(x, 1.56, 0.52), leather)
-        _car_box(car, Vector3(0.38, 0.28, 0.14), Vector3(x, 1.98, 0.56), leather)
-    _car_box(car, Vector3(0.30, 0.26, 0.62), Vector3(0, 1.30, 0.10), paint_dark)
-    var steering := MeshInstance3D.new()
-    var steering_mesh := TorusMesh.new()
-    steering_mesh.inner_radius = 0.22
-    steering_mesh.outer_radius = 0.28
-    steering.mesh = steering_mesh
-    steering.position = Vector3(-0.52, 1.53, -0.40)
-    steering.material_override = chrome
-    car.add_child(steering)
-    _car_box(car, Vector3(0.10, 0.10, 0.10), Vector3(-0.52, 1.53, -0.40), paint_dark)
-
-    # Roof rails, antenna, mirrors and a few practical cargo props.
-    for x in [-0.78, 0.78]:
-        _car_box(car, Vector3(0.07, 0.10, 1.42), Vector3(x, 2.45, -0.12), chrome)
-    _car_box(car, Vector3(0.08, 0.08, 1.56), Vector3(0, 2.48, -0.12), paint_dark)
-    var antenna := _car_box(car, Vector3(0.035, 0.52, 0.035), Vector3(0.78, 2.64, 0.58), paint_dark)
-    antenna.rotation.z = -0.16
-    _car_box(car, Vector3(0.62, 0.48, 0.55), Vector3(-0.38, 1.64, 1.12), _mat(Color(0.34, 0.22, 0.12), 0.92))
-    _car_box(car, Vector3(0.52, 0.36, 0.48), Vector3(0.40, 1.58, 1.64), _mat(Color(0.18, 0.22, 0.20), 0.9))
+    var packed := load("res://models/DeadRailsPickup.glb") as PackedScene
+    if packed != null:
+        var model := packed.instantiate() as Node3D
+        if model != null:
+            model.name = "DeadRailsPickupModel"
+            car.add_child(model)
+            _fit_model(model, 4.8)
+    else:
+        push_warning("Dead Rails pickup model could not be loaded; vehicle will be invisible.")
 
 func _build_sky_and_lighting() -> void:
     var env := Environment.new()
