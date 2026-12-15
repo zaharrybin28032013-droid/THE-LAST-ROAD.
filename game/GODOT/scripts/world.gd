@@ -194,12 +194,33 @@ func _build_house(origin: Vector3, variant: int) -> void:
     _box(house, Vector3(5.6, 5.8, 0.5), Vector3(-4.7, 3.0, 1), house_wall, true)
     _box(house, Vector3(5.6, 5.8, 0.5), Vector3(4.7, 3.0, 1), house_wall, true)
     _box(house, Vector3(2.8, 2.0, 0.5), Vector3(0, 4.9, 1), house_wall, true)
-    # Roof slabs, weathered trim and open entrance.
-    _box(house, Vector3(8.2, 0.35, 14), Vector3(-3.7, 6.0, -5), house_roof)
-    _box(house, Vector3(8.2, 0.35, 14), Vector3(3.7, 6.0, -5), house_roof)
+    # Classic Dead Rails-style pitched wooden roof with deep overhang.
+    var roof_left := _box(house, Vector3(16.2, 0.38, 7.8), Vector3(0, 6.75, -8.0), house_roof)
+    roof_left.rotation.x = -0.39
+    var roof_right := _box(house, Vector3(16.2, 0.38, 7.8), Vector3(0, 6.75, -2.0), house_roof)
+    roof_right.rotation.x = 0.39
+    _box(house, Vector3(0.42, 0.42, 12.5), Vector3(0, 8.15, -5.0), house_wood)
+    # Weathered horizontal timber courses on the front and side walls.
+    for y in [0.72, 1.22, 1.72, 2.22, 2.72, 3.22, 3.72, 4.22, 4.72, 5.22]:
+        _box(house, Vector3(14.9, 0.10, 0.13), Vector3(0, y, 1.31), house_wood)
+    for side in [-1.0, 1.0]:
+        for y in [0.75, 1.35, 1.95, 2.55, 3.15, 3.75, 4.35, 4.95]:
+            _box(house, Vector3(0.13, 0.12, 11.6), Vector3(side * 7.31, y, -5.0), house_wood)
+        _box(house, Vector3(0.28, 6.2, 0.28), Vector3(side * 7.22, 3.1, 1.12), house_wood)
+    # Covered frontier porch, posts, railing and rough wooden steps.
+    _box(house, Vector3(17.2, 0.32, 3.8), Vector3(0, 0.38, 3.05), house_wood, true)
+    _box(house, Vector3(17.8, 0.24, 4.2), Vector3(0, 6.05, 3.05), house_roof)
+    for x in [-7.8, -4.0, 4.0, 7.8]:
+        _box(house, Vector3(0.24, 5.45, 0.24), Vector3(x, 3.25, 4.55), house_wood, true)
+    _box(house, Vector3(17.0, 0.22, 0.22), Vector3(0, 1.0, 4.55), house_wood)
+    for x in [-1.5, 0.0, 1.5]:
+        _box(house, Vector3(1.35, 0.28, 1.15), Vector3(x, 0.20, 5.5), house_wood, true)
+    # Chimney and old stovepipe.
+    _box(house, Vector3(1.35, 3.0, 1.35), Vector3(5.2, 7.15, -8.7), concrete_mat)
+    _box(house, Vector3(1.65, 0.22, 1.65), Vector3(5.2, 8.72, -8.7), house_wood)
     var house_door := _box(house, Vector3(2.1, 3.5, 0.18), Vector3(-1.9, 1.9, 1.0), house_wood)
     house_door.rotation.y = PI * 0.5
-    _box(house, Vector3(3.2, 0.18, 0.2), Vector3(0, 5.95, 1.2), metal_mat)
+    _box(house, Vector3(3.2, 0.18, 0.2), Vector3(0, 5.95, 1.2), house_wood)
     # Interior floor, partition and furniture silhouettes.
     _box(house, Vector3(14.2, 0.16, 11.2), Vector3(0, 0.32, -5), concrete_mat, true)
     _box(house, Vector3(0.18, 2.8, 5.0), Vector3(-2.2, 1.8, -7.5), house_wood)
@@ -232,8 +253,23 @@ func _build_house(origin: Vector3, variant: int) -> void:
     _box(house, Vector3(4.2, 0.035, 2.6), Vector3(0.0, 0.43, -6.1), _mat(Color(0.27, 0.20, 0.15)))
     _box(house, Vector3(0.9, 0.75, 0.9), Vector3(-5.6, 0.7, -3.0), house_roof, true)
     for x in [-4.7, 4.7]:
+        # Deep-set western windows with dark frames, crossbars and wooden shutters.
         _box(house, Vector3(2.5, 1.8, 0.16), Vector3(x, 3.6, 1.28), house_glass)
-        _box(house, Vector3(2.7, 0.14, 0.2), Vector3(x, 4.55, 1.25), metal_mat)
+        for dx in [-1.34, 1.34]:
+            _box(house, Vector3(0.16, 2.15, 0.22), Vector3(x + dx, 3.6, 1.38), house_wood)
+        for wy in [2.62, 4.58]:
+            _box(house, Vector3(2.82, 0.16, 0.22), Vector3(x, wy, 1.38), house_wood)
+        _box(house, Vector3(2.5, 0.12, 0.24), Vector3(x, 3.6, 1.40), house_wood)
+        _box(house, Vector3(0.12, 1.8, 0.24), Vector3(x, 3.6, 1.40), house_wood)
+        for side in [-1.0, 1.0]:
+            _box(house, Vector3(0.55, 1.9, 0.18), Vector3(x + side * 1.55, 3.6, 1.30), house_wood)
+            _box(house, Vector3(0.58, 0.12, 0.2), Vector3(x + side * 1.55, 3.6, 1.42), metal_mat)
+    # Door frame, porch lantern and a weathered hanging sign.
+    for x in [-3.05, -0.75]:
+        _box(house, Vector3(0.18, 3.7, 0.24), Vector3(x, 1.95, 1.42), house_wood)
+    _box(house, Vector3(2.5, 0.20, 0.28), Vector3(-1.9, 3.82, 1.42), house_wood)
+    _box(house, Vector3(1.5, 0.9, 0.16), Vector3(0.0, 5.1, 1.52), house_roof)
+    _box(house, Vector3(0.16, 1.0, 0.16), Vector3(0.0, 5.85, 1.5), house_wood)
     for x in [-4.5, 4.5]:
         var lamp := OmniLight3D.new()
         lamp.position = Vector3(x, 4.8, -5)
